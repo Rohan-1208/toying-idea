@@ -40,6 +40,8 @@ const SLUG_COLLECTION: Record<string, string> = {
   "ho-ho-ho-decor-set": "festive-seasonal",
   "articulated-sitting-snowman": "festive-seasonal",
   "2026-party-glasses": "festive-seasonal",
+  "porsche-keychain": "keychains-charms",
+  "layered-skulls": "home-decor",
 };
 
 const RULES: Array<{ id: string; re: RegExp }> = [
