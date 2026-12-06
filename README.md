@@ -35,6 +35,7 @@ npm run dev:full                   # runs `vercel dev` (requires the Vercel CLI)
 ```
 
 Apply `supabase/schema.sql` once in the Supabase SQL editor. That creates tables, a public storage bucket, and seed products (Aura Rocket, Nova Bear, Orbit Dino, Hearth Keychain).
+On an existing database, also run `supabase/product-details.sql` once: it adds the `specs` and `customizations` columns and the product descriptions.
 
 ### Environment variables (`.env`)
 

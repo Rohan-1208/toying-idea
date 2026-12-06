@@ -2,14 +2,69 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --cream: #f4ead5;
-  --ink: #2b2018;
+/* Light (default) — cream page, dark text */
+:root,
+html.light {
+  --cream: #f8f5ef;
+  --cream-50: #ffffff;
+  --cream-100: #f8f5ef;
+  --cream-200: #efeae2;
+  --ink: #202124;
+  --muted: #6b6b68;
+  --line: #e6e1d9;
+  --elevated: #ffffff;
+  --scrim: rgba(0, 0, 0, 0.45);
+  --clay: #ff6b21;
+  --teal: #28c6d8;
+  --gold: #ffd52e;
+  --wash-clay: radial-gradient(ellipse 90% 80% at 10% 20%, rgba(255, 107, 33, 0.16), transparent 60%),
+    linear-gradient(180deg, #fff4ea 0%, #ffe8d6 100%);
+  --wash-teal: radial-gradient(ellipse 90% 80% at 90% 30%, rgba(40, 198, 216, 0.2), transparent 55%),
+    linear-gradient(180deg, #e7f8fb 0%, #d4f2f6 100%);
+  --wash-gold: radial-gradient(ellipse 90% 80% at 50% 0%, rgba(255, 213, 46, 0.28), transparent 55%),
+    linear-gradient(180deg, #fff8dc 0%, #efe4c4 100%);
+  --wash-mix: radial-gradient(ellipse 70% 60% at 0% 50%, rgba(255, 107, 33, 0.12), transparent 50%),
+    radial-gradient(ellipse 70% 60% at 100% 50%, rgba(40, 198, 216, 0.14), transparent 50%),
+    linear-gradient(135deg, #fff8f0 0%, #f0fafb 50%, #fff9e6 100%);
+  --page-glow: radial-gradient(ellipse 80% 55% at 0% -10%, rgba(255, 107, 33, 0.18), transparent 55%),
+    radial-gradient(ellipse 70% 50% at 100% 0%, rgba(40, 198, 216, 0.14), transparent 50%),
+    radial-gradient(ellipse 60% 45% at 50% 100%, rgba(255, 213, 46, 0.12), transparent 55%);
   color-scheme: light;
+}
+
+/* Dark — confirmation-page inspired */
+html.dark {
+  --cream: #000000;
+  --cream-50: #f8f5ef;
+  --cream-100: #0a0a0a;
+  --cream-200: #1a1a1a;
+  --ink: #f8f5ef;
+  --muted: #a8a29e;
+  --line: #2a2a2a;
+  --elevated: #0a0a0a;
+  --scrim: rgba(0, 0, 0, 0.7);
+  --wash-clay: radial-gradient(ellipse 90% 80% at 10% 20%, rgba(255, 107, 33, 0.22), transparent 60%),
+    linear-gradient(180deg, #0a0a0a 0%, #120a06 100%);
+  --wash-teal: radial-gradient(ellipse 90% 80% at 90% 30%, rgba(40, 198, 216, 0.18), transparent 55%),
+    linear-gradient(180deg, #050a0b 0%, #0a0a0a 100%);
+  --wash-gold: radial-gradient(ellipse 90% 80% at 50% 0%, rgba(255, 213, 46, 0.16), transparent 55%),
+    linear-gradient(180deg, #0c0a05 0%, #0a0a0a 100%);
+  --wash-mix: radial-gradient(ellipse 70% 60% at 0% 50%, rgba(255, 107, 33, 0.14), transparent 50%),
+    radial-gradient(ellipse 70% 60% at 100% 50%, rgba(40, 198, 216, 0.12), transparent 50%),
+    linear-gradient(135deg, #0a0a0a 0%, #0c0c0c 50%, #0a0a0a 100%);
+  --page-glow: radial-gradient(ellipse 70% 50% at 0% -10%, rgba(255, 107, 33, 0.2), transparent 55%),
+    radial-gradient(ellipse 60% 45% at 100% 0%, rgba(40, 198, 216, 0.14), transparent 50%),
+    radial-gradient(ellipse 55% 40% at 80% 100%, rgba(255, 213, 46, 0.1), transparent 55%);
+  color-scheme: dark;
 }
 
 * {
   box-sizing: border-box;
+}
+
+:focus-visible {
+  outline: 2px solid var(--clay);
+  outline-offset: 3px;
 }
 
 html,
@@ -22,21 +77,57 @@ body,
 }
 
 body {
-  background: var(--cream);
+  background-color: var(--cream);
+  background-image: var(--page-glow);
+  background-attachment: fixed;
   color: var(--ink);
-  font-family: "Space Grotesk", system-ui, sans-serif;
+  font-family: "DM Sans", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-/* The 3D home route locks page scroll (drei manages its own scroll container). */
+.bg-wash-clay {
+  background: var(--wash-clay);
+}
+.bg-wash-teal {
+  background: var(--wash-teal);
+}
+.bg-wash-gold {
+  background: var(--wash-gold);
+}
+.bg-wash-mix {
+  background: var(--wash-mix);
+}
+
+.ti-panel {
+  position: relative;
+  overflow: hidden;
+  border-radius: 2px;
+  border: 3px solid var(--clay);
+  background: var(--elevated);
+}
+
+.ti-panel-glow {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: 0.35;
+  background:
+    radial-gradient(ellipse 55% 45% at 30% 40%, rgba(255, 213, 46, 0.28), transparent 60%),
+    radial-gradient(ellipse 50% 40% at 70% 55%, rgba(255, 107, 33, 0.32), transparent 55%),
+    radial-gradient(ellipse 45% 40% at 50% 70%, rgba(40, 198, 216, 0.22), transparent 55%);
+}
+
+html.light .ti-panel-glow {
+  opacity: 0.2;
+}
+
 html.lock-scroll,
 html.lock-scroll body {
   overflow: hidden;
   height: 100%;
 }
 
-/* Custom scrollbar for the drei ScrollControls inner element */
 ::-webkit-scrollbar {
   width: 0;
   height: 0;
@@ -52,7 +143,6 @@ html.lock-scroll body {
   }
 }
 
-/* Loader keyframe */
 @keyframes spin-slow {
   to {
     transform: rotate(360deg);
@@ -72,6 +162,31 @@ html.lock-scroll body {
     transform: translateY(0);
   }
 }
+@keyframes ti-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.ti-marquee {
+  display: flex;
+  width: max-content;
+  animation: ti-marquee 32s linear infinite;
+}
+.ti-marquee-fast {
+  display: flex;
+  width: max-content;
+  animation: ti-marquee 22s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ti-marquee,
+  .ti-marquee-fast {
+    animation: none;
+  }
+}
+
 .animate-float-up {
   animation: float-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -131,7 +246,6 @@ html.lock-scroll body {
   }
 }
 
-/* ── About page ── */
 .about-reveal {
   opacity: 0;
   transform: translateY(22px);
@@ -144,274 +258,153 @@ html.lock-scroll body {
   transform: translateY(0);
 }
 
-.about-hero-bg {
-  background:
-    radial-gradient(120% 80% at 85% 20%, rgba(63, 184, 196, 0.18), transparent 55%),
-    radial-gradient(90% 70% at 10% 90%, rgba(232, 115, 30, 0.16), transparent 50%),
-    radial-gradient(60% 50% at 50% 0%, rgba(242, 183, 5, 0.12), transparent 60%),
-    linear-gradient(165deg, #fbf6ec 0%, #f4ead5 45%, #efe0c4 100%);
-}
-
-.about-marquee {
-  overflow: hidden;
-  height: 2.5rem;
-  display: flex;
-  align-items: center;
-}
-.about-marquee-track {
-  display: flex;
-  width: max-content;
-  animation: about-marquee 28s linear infinite;
-}
-.about-marquee-chunk {
-  padding-inline: 1.5rem;
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-@keyframes about-marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-.about-print-stage {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 4rem 1.5rem 5rem;
-}
-.about-print-glow {
-  position: absolute;
-  width: min(70%, 28rem);
-  height: min(70%, 28rem);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 210, 63, 0.35), transparent 68%);
-  filter: blur(8px);
-  animation: about-pulse 4.5s ease-in-out infinite;
-}
-.about-print-bed {
-  position: relative;
-  width: min(78%, 22rem);
-  aspect-ratio: 1.05;
-  border-radius: 1.25rem;
-  background: linear-gradient(145deg, #2a8c97 0%, #1f6b73 100%);
-  box-shadow:
-    0 30px 60px rgba(43, 32, 24, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  transform: rotate(-6deg) translateY(1rem);
-  animation: about-bed-float 5.5s ease-in-out infinite;
-}
-.about-print-rail {
-  position: absolute;
-  left: 10%;
-  right: 10%;
-  top: 14%;
-  height: 0.45rem;
-  border-radius: 999px;
-  background: #f2b705;
-}
-.about-print-gantry {
-  position: absolute;
-  top: 10%;
-  left: 42%;
-  width: 16%;
-  height: 38%;
-  animation: about-gantry 3.8s ease-in-out infinite;
-}
-.about-print-nozzle {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(180deg, #fbf6ec, #e8731e);
-  clip-path: polygon(20% 0, 80% 0, 65% 70%, 50% 100%, 35% 70%);
-  filter: drop-shadow(0 0 10px rgba(242, 183, 5, 0.55));
-}
-.about-print-stack {
-  position: absolute;
-  left: 50%;
-  bottom: 16%;
-  width: 42%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column-reverse;
-  align-items: center;
-  gap: 0.28rem;
-}
-.about-print-stack .layer {
-  display: block;
-  width: 100%;
-  height: 1.05rem;
-  border-radius: 0.35rem;
-  transform-origin: bottom center;
-  animation: about-layer-grow 3.8s ease-in-out infinite;
-  opacity: 0.95;
-}
-.about-print-stack .l1 {
-  background: #e8731e;
-  width: 100%;
-  animation-delay: 0s;
-}
-.about-print-stack .l2 {
-  background: #f2b705;
-  width: 88%;
-  animation-delay: 0.15s;
-}
-.about-print-stack .l3 {
-  background: #3fb8c4;
-  width: 74%;
-  animation-delay: 0.3s;
-}
-.about-print-stack .l4 {
-  background: #f08a24;
-  width: 60%;
-  animation-delay: 0.45s;
-}
-.about-print-stack .l5 {
-  background: #5bc0cc;
-  width: 46%;
-  animation-delay: 0.6s;
-}
-.about-print-head {
-  width: 1.6rem;
-  height: 1.6rem;
-  border-radius: 50%;
-  background: #f7efde;
-  box-shadow: inset -3px -3px 0 rgba(43, 32, 24, 0.12);
-  margin-bottom: 0.15rem;
-  animation: about-layer-grow 3.8s ease-in-out infinite;
-  animation-delay: 0.75s;
-}
-
-.about-orbit {
-  position: absolute;
-  border-radius: 0.55rem;
-  opacity: 0.9;
-}
-.about-orbit-a {
-  width: 2.4rem;
-  height: 2.4rem;
-  background: #e8731e;
-  top: 22%;
-  right: 12%;
-  animation: about-orbit-drift 7s ease-in-out infinite;
-}
-.about-orbit-b {
-  width: 1.7rem;
-  height: 1.7rem;
-  background: #f2b705;
-  bottom: 28%;
-  right: 18%;
-  border-radius: 50%;
-  animation: about-orbit-drift 8.5s ease-in-out infinite reverse;
-}
-.about-orbit-c {
-  width: 2rem;
-  height: 1.2rem;
-  background: #3fb8c4;
-  top: 38%;
-  right: 42%;
-  animation: about-orbit-drift 6.2s ease-in-out infinite;
-  animation-delay: -2s;
-}
-
-@keyframes about-pulse {
-  0%,
-  100% {
-    opacity: 0.7;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.06);
-  }
-}
-@keyframes about-bed-float {
-  0%,
-  100% {
-    transform: rotate(-6deg) translateY(1rem);
-  }
-  50% {
-    transform: rotate(-4deg) translateY(0.4rem);
-  }
-}
-@keyframes about-gantry {
-  0%,
-  100% {
-    transform: translateX(-30%);
-  }
-  50% {
-    transform: translateX(40%);
-  }
-}
-@keyframes about-layer-grow {
-  0%,
-  12% {
-    transform: scaleY(0.15);
-    opacity: 0.35;
-  }
-  35%,
-  70% {
-    transform: scaleY(1);
-    opacity: 0.95;
-  }
-  88%,
-  100% {
-    transform: scaleY(0.15);
-    opacity: 0.35;
-  }
-}
-@keyframes about-orbit-drift {
-  0%,
-  100% {
-    transform: translate(0, 0) rotate(0deg);
-  }
-  50% {
-    transform: translate(-12px, 18px) rotate(12deg);
-  }
-}
-
-.about-cta-grain {
-  background:
-    radial-gradient(80% 60% at 20% 20%, rgba(232, 115, 30, 0.35), transparent 55%),
-    radial-gradient(70% 50% at 90% 80%, rgba(63, 184, 196, 0.28), transparent 50%),
-    radial-gradient(50% 40% at 50% 50%, rgba(242, 183, 5, 0.12), transparent 60%);
-}
-
-@media (max-width: 767px) {
-  .about-print-stage {
-    opacity: 0.55;
-    max-width: none;
-    top: 0;
-    height: 48%;
-    bottom: auto;
-    padding-top: 5.5rem;
-  }
-  .about-print-bed {
-    width: min(58%, 16rem);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .about-reveal {
     opacity: 1;
     transform: none;
     transition: none;
   }
-  .about-marquee-track,
-  .about-print-glow,
-  .about-print-bed,
-  .about-print-gantry,
-  .about-print-stack .layer,
-  .about-print-head,
-  .about-orbit-a,
-  .about-orbit-b,
-  .about-orbit-c {
-    animation: none !important;
+}
+
+/* Stall catalogue — cream / beige print layout */
+.catalogue-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 65% 50% at 50% 62%, rgba(255, 107, 33, 0.08), transparent 60%),
+    radial-gradient(ellipse 90% 80% at 50% 35%, #ffffff 0%, #f3eee6 75%);
+}
+
+.catalogue-photo::before {
+  content: "";
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.7), transparent 70%);
+  pointer-events: none;
+}
+
+.catalogue-photo::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 11%;
+  height: 16%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(32, 33, 36, 0.12), transparent 72%);
+  pointer-events: none;
+}
+
+.catalogue-photo img {
+  position: relative;
+  z-index: 1;
+  width: auto;
+  height: auto;
+  max-width: 78%;
+  max-height: 72%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 16px rgba(32, 33, 36, 0.14));
+}
+
+.catalogue-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e6e1d9;
+  border-radius: 0.85rem;
+  background: #ffffff;
+  box-shadow: 0 1px 0 rgba(32, 33, 36, 0.04);
+}
+
+.catalogue-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.45rem;
+  border-top: 1px solid #ebe6de;
+  padding: 0.7rem 0.85rem 0.85rem;
+  background: #faf7f2;
+}
+
+.catalogue-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
+}
+
+@media (max-width: 40rem) {
+  .catalogue-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+}
+
+/* Stall catalogue — print sheets fill the page; admin chrome is print:hidden */
+@media print {
+  html,
+  body,
+  #root {
+    background: #f8f5ef !important;
+    height: auto !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .catalogue-print-root {
+    max-width: none !important;
+    margin: 0 !important;
+  }
+
+  .catalogue-sheet {
+    width: 210mm;
+    min-height: 297mm;
+    height: 297mm;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    break-after: page;
+    page-break-after: always;
+    overflow: hidden;
+    background: #f8f5ef !important;
+    color: #202124 !important;
+    padding: 0;
+  }
+
+  .catalogue-sheet:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .catalogue-sheet .catalogue-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 3.5mm;
+    padding: 4mm 6mm 5mm;
+  }
+
+  .catalogue-sheet .catalogue-photo {
+    aspect-ratio: 1 / 1;
+  }
+
+  .catalogue-sheet .catalogue-photo img {
+    max-width: 74%;
+    max-height: 68%;
+    filter: drop-shadow(0 2mm 3mm rgba(0, 0, 0, 0.5));
+  }
+
+  .catalogue-sheet .catalogue-card-body {
+    padding: 2.2mm 2.8mm 2.8mm;
+  }
+
+  html[data-catalogue-print="a3"] .catalogue-sheet {
+    width: 297mm;
+    min-height: 420mm;
+    height: 420mm;
   }
 }

@@ -1,34 +1,40 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: "class",
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
       colors: {
         cream: {
-          DEFAULT: "#F4EAD5",
-          50: "#FBF6EC",
-          100: "#F7EFDE",
-          200: "#F0E2C6",
+          DEFAULT: "var(--cream)",
+          50: "var(--cream-50)",
+          100: "var(--cream-100)",
+          200: "var(--cream-200)",
         },
-        ink: "#2B2018",
+        ink: "var(--ink)",
+        muted: "var(--muted)",
+        line: "var(--line)",
+        elevated: "var(--elevated)",
+        scrim: "var(--scrim)",
         clay: {
-          DEFAULT: "#E8731E",
-          light: "#F08A24",
-          deep: "#C9560F",
+          DEFAULT: "#FF6B21",
+          light: "#FF8A4C",
+          deep: "#E25512",
         },
         teal: {
-          DEFAULT: "#3FB8C4",
-          light: "#5BC0CC",
-          deep: "#2A8C97",
+          DEFAULT: "#28C6D8",
+          light: "#7DDEE8",
+          deep: "#149AAB",
         },
         gold: {
-          DEFAULT: "#F2B705",
-          light: "#FFD23F",
+          DEFAULT: "#FFD52E",
+          light: "#FFE58A",
         },
       },
       fontFamily: {
-        display: ['"Clash Display"', '"Space Grotesk"', "system-ui", "sans-serif"],
-        sans: ['"Space Grotesk"', "system-ui", "sans-serif"],
+        display: ['"Bricolage Grotesque"', "system-ui", "sans-serif"],
+        sans: ['"DM Sans"', "system-ui", "sans-serif"],
+        card: ['"Cormorant Garamond"', "Georgia", "serif"],
       },
       letterSpacing: {
         tightish: "-0.02em",

@@ -4,13 +4,6 @@ import { withApi, methodNotAllowed } from "./_lib/http.js";
 import { formatUnknownError, getSupabase, supabaseConfig } from "./_lib/supabase.js";
 
 export default withApi(async (req: VercelRequest, res: VercelResponse) => {
-  if ((req.query.resource as string) === "uploads" || (req.url || "").includes("/uploads/")) {
-    res.status(410).json({
-      error: "GridFS uploads are retired. Images are stored in Supabase Storage (product-images bucket).",
-    });
-    return;
-  }
-
   if (req.method !== "GET") return methodNotAllowed(res, ["GET"]);
 
   const cfg = supabaseConfig();

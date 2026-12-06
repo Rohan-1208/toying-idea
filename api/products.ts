@@ -5,6 +5,7 @@ import { mapProduct, productToRow, throwIf } from "./_lib/map.js";
 import { verifyAdmin, isAdminRequest } from "./_lib/auth.js";
 import { slugify } from "./_lib/slug.js";
 import { requireString } from "./_lib/validate.js";
+import { runCatalogFix, runImageMirror } from "./_lib/fix-catalog.js";
 
 function isUuid(id: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
@@ -23,7 +24,8 @@ export default withApi(async (req: VercelRequest, res: VercelResponse) => {
       const { data, error } = await q.maybeSingle();
       throwIf(error);
       if (!data) throw new Error("Product not found");
-      res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=120");
+      res.setHeader("Cache-Control", "public, s-maxage=120, stale-while-revalidate=600");
+      res.setHeader("CDN-Cache-Control", "public, s-maxage=120, stale-while-revalidate=600");
       res.status(200).json({ product: mapProduct(data) });
       return;
     }
@@ -77,7 +79,42 @@ export default withApi(async (req: VercelRequest, res: VercelResponse) => {
     } = req.query as Record<string, string>;
 
     const admin = isAdminRequest(req) && all === "1";
-    let query = sb.from("products").select("*", { count: "exact" });
+    // List payloads omit long description/body fields — PDP fetches the full row by slug.
+    const listCols = admin
+      ? "*"
+      : [
+          "id",
+          "name",
+          "slug",
+          "sku",
+          "tagline",
+          "short_description",
+          "price",
+          "compare_at_price",
+          "currency",
+          "category",
+          "categories",
+          "collection_name",
+          "tags",
+          "badges",
+          "images",
+          "thumbnail",
+          "material",
+          "finishes",
+          "colors",
+          "variants",
+          "pricing_mode",
+          "stock",
+          "in_stock",
+          "featured",
+          "featured_rank",
+          "rating",
+          "review_count",
+          "active",
+          "created_at",
+          "updated_at",
+        ].join(",");
+    let query = sb.from("products").select(listCols, { count: "exact" });
     if (!admin) query = query.eq("active", true);
     if (category) query = query.or(`category.eq.${category},categories.cs.{${category}}`);
     if (collection) query = query.eq("collection_name", collection);
@@ -103,9 +140,17 @@ export default withApi(async (req: VercelRequest, res: VercelResponse) => {
 
     const { data, error, count } = await query;
     throwIf(error);
-    const items = (data || []).map(mapProduct);
+    const items = ((data || []) as unknown as Record<string, unknown>[]).map((row) => {
+      const product = mapProduct(row);
+      // Cards only need a thumbnail — shrink list payloads for mobile networks.
+      if (!admin && (product.images?.length ?? 0) > 1) {
+        product.images = (product.images || []).slice(0, 1);
+      }
+      return product;
+    });
     if (!admin) {
-      res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=120");
+      res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");
+      res.setHeader("CDN-Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");
     }
     res.status(200).json({ items, total: count ?? items.length, page, limit: lim });
     return;
@@ -114,6 +159,15 @@ export default withApi(async (req: VercelRequest, res: VercelResponse) => {
   if (req.method === "POST") {
     verifyAdmin(req);
     const body = readBody<Record<string, unknown>>(req);
+    if (body.action === "fix-catalog") {
+      const result = await runCatalogFix();
+      res.status(200).json(result);
+      return;
+    }
+    if (body.action === "mirror-images") {
+      res.status(200).json(await runImageMirror());
+      return;
+    }
     const name = requireString(body.name, "Product name");
     const price = Number(body.price);
     if (!Number.isFinite(price) || price < 0) throw new Error("Product price is required");

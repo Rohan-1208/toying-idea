@@ -3,7 +3,8 @@ import { mapOrder, mapProduct, throwIf } from "./map.js";
 import { nextOrderNumber } from "./order-number.js";
 import { recordSaleLines, restoreSaleLines } from "./inventory.js";
 import { resolveVariantLabel, resolveVariantPrice } from "./product-utils.js";
-import { sendOrderConfirmationEmail } from "./mail.js";
+import { sendAdminNewOrderEmail, sendOrderConfirmationEmail } from "./mail.js";
+import { cleanCustomization, formatLineOptions } from "../../src/lib/product-details.js";
 import {
   normalizeEmail,
   positiveInt,
@@ -66,7 +67,18 @@ export async function createStoreOrder(body: {
     if (!p || !p._id) throw new Error("Invalid or unavailable product in cart");
     if (p.inStock === false) throw new Error(`${p.name} is out of stock`);
     const qty = positiveInt(i.qty, 1);
-    const options = sanitizeRecord(i.options) as Record<string, string>;
+    const raw = sanitizeRecord(i.options);
+    const pick = (k: string) => (typeof raw[k] === "string" ? (raw[k] as string).trim().slice(0, 120) : "");
+    const options: Record<string, string> = Object.fromEntries(
+      Object.entries({
+        variantId: pick("variantId"),
+        variantLabel: pick("variantLabel"),
+        bundle: pick("bundle"),
+        finish: pick("finish"),
+        color: pick("color"),
+        ...cleanCustomization(p, raw),
+      }).filter(([, v]) => v)
+    );
     const variantId = options.variantId || "";
     const unitPrice = resolveVariantPrice(p, variantId);
     const variantLabel = resolveVariantLabel(p, variantId);
@@ -126,12 +138,20 @@ export async function createStoreOrder(body: {
     sku: lineItems.map((l) => l.sku).filter(Boolean).join(", "),
     qty,
     status: "queued",
-    notes: lineItems.map((l) => l.name).join("; "),
+    notes: lineItems
+      .map((l) => {
+        const extra = formatLineOptions({ ...l.options, variantLabel: "" });
+        return extra ? `${l.name} (${extra})` : l.name;
+      })
+      .join("; "),
   });
 
   const order = mapOrder(created);
   sendOrderConfirmationEmail(order).catch((err) =>
     console.error("Failed to send order confirmation email:", err)
+  );
+  sendAdminNewOrderEmail(order).catch((err) =>
+    console.error("Failed to send admin new-order email:", err)
   );
   return order;
 }

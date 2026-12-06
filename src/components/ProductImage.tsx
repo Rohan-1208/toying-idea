@@ -1,13 +1,13 @@
 import type { Product } from "../lib/types";
-import { normalizeImageUrl } from "../lib/image-url";
+import { buildImageSrcSet, normalizeImageUrl } from "../lib/image-url";
 
 const GRADIENTS: [string, string][] = [
-  ["#F0913A", "#E8731E"],
-  ["#6FD0D9", "#2A8C97"],
-  ["#FFD23F", "#E8731E"],
-  ["#3FB8C4", "#2B2018"],
-  ["#F0913A", "#F2B705"],
-  ["#5BC0CC", "#3FB8C4"],
+  ["#F8F5EF", "#E6E1D9"],
+  ["#FFFFFF", "#EFEAE2"],
+  ["#F8F5EF", "#FFD52E"],
+  ["#FFFFFF", "#28C6D8"],
+  ["#F8F5EF", "#FF6B21"],
+  ["#EFEAE2", "#202124"],
 ];
 
 function hash(str: string) {
@@ -22,6 +22,8 @@ export function ProductImage({
   rounded = "rounded-2xl",
   width = 600,
   priority = false,
+  fit = "cover",
+  sizes = "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw",
 }: {
   product: Product;
   className?: string;
@@ -29,19 +31,26 @@ export function ProductImage({
   /** Target display width for CDN/Drive resizing */
   width?: number;
   priority?: boolean;
+  fit?: "cover" | "contain";
+  sizes?: string;
 }) {
   const raw = product.thumbnail || product.images?.[0] || "";
   const img = normalizeImageUrl(raw, width);
+  const srcSet = buildImageSrcSet(raw, Math.max(width, 960));
+
   if (img) {
     return (
       <img
         src={img}
+        srcSet={srcSet || undefined}
         alt={product.name}
+        width={width}
+        height={width}
         loading={priority ? "eager" : "lazy"}
         decoding="async"
-        fetchPriority={priority ? "high" : "auto"}
-        sizes="(max-width: 768px) 50vw, 25vw"
-        className={`h-full w-full object-cover ${rounded} ${className}`}
+        fetchPriority={priority ? "high" : "low"}
+        sizes={sizes}
+        className={`h-full w-full ${fit === "contain" ? "object-contain" : "object-cover"} ${rounded} ${className}`}
       />
     );
   }
@@ -66,7 +75,7 @@ export function ProductImage({
           <rect x="74" y="64" width="16" height="16" rx="2" transform="rotate(-6 82 72)" />
         </g>
       </svg>
-      <span className="relative font-display text-4xl font-bold text-cream-50 drop-shadow">{initials}</span>
+      <span className="relative font-display text-4xl font-semibold text-ink/70">{initials}</span>
     </div>
   );
 }

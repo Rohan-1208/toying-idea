@@ -1,4 +1,4 @@
--- Toying Idea — Supabase schema (replaces Mongo + Shopify)
+-- Toying Idea — Supabase schema
 -- Run in Supabase SQL editor, then set SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY on Vercel.
 
 create extension if not exists pgcrypto;
@@ -25,6 +25,8 @@ create table if not exists products (
   finishes text[] default '{}',
   colors text[] default '{}',
   variants jsonb default '[]',
+  specs jsonb not null default '[]',
+  customizations jsonb not null default '[]',
   pricing_mode text default 'variant',
   stock int not null default 10,
   low_stock_threshold int not null default 5,
@@ -82,9 +84,12 @@ create table if not exists reviews (
   rating int not null,
   title text default '',
   body text not null,
+  images text[] default '{}',
   status text not null default 'approved',
   created_at timestamptz not null default now()
 );
+
+alter table reviews add column if not exists images text[] default '{}';
 
 create table if not exists inventory_movements (
   id uuid primary key default gen_random_uuid(),
@@ -168,66 +173,7 @@ alter table print_jobs enable row level security;
 alter table website_tickets enable row level security;
 alter table counters enable row level security;
 
--- Seed catalog so admin and shop show real rows immediately after apply.
-insert into products (
-  slug, name, sku, tagline, description, short_description, price, currency,
-  category, categories, collection_name, tags, badges, images, thumbnail,
-  material, variants, pricing_mode, stock, in_stock, featured, featured_rank, active
-) values
-(
-  'aura-rocket',
-  'Aura Rocket',
-  'TI_AURA_ROCKET',
-  'A desk-size collectible with a launch-ready silhouette.',
-  'Printed in PLA as a small-batch collectible. Designed to sit on a shelf, not disappear into a toy bin. Custom colours on request.',
-  'Collectible PLA rocket for desks and shelves.',
-  899, 'INR', 'collectibles', array['collectibles','character-figures'],
-  'character-figures', array['rocket','desk'], array['Collector','New'],
-  array[]::text[], '',
-  'PLA',
-  '[{"id":"v-small","label":"PLA / Matte / Small","material":"PLA","finish":"Matte","size":"Small","inStock":true,"price":{"currency":"INR","amount":899}}]'::jsonb,
-  'variant', 12, true, true, 1, true
-),
-(
-  'nova-bear',
-  'Nova Bear',
-  'TI_NOVA_BEAR',
-  'A squat guardian figure with a soft, collectible face.',
-  'A compact PLA figure made to be held and displayed. Part of the Toying Idea collectible line — uniqueness over mass production.',
-  'Compact PLA guardian figure.',
-  749, 'INR', 'collectibles', array['collectibles','character-figures'],
-  'character-figures', array['bear','figure'], array['Collector'],
-  array[]::text[], '',
-  'PLA',
-  '[{"id":"v-small","label":"PLA / Matte / Small","material":"PLA","finish":"Matte","size":"Small","inStock":true,"price":{"currency":"INR","amount":749}}]'::jsonb,
-  'variant', 18, true, true, 2, true
-),
-(
-  'orbit-dino',
-  'Orbit Dino',
-  'TI_ORBIT_DINO',
-  'A pocket dinosaur with display-first proportions.',
-  'Printed in biodegradable PLA. Articulated enough to pose, sturdy enough to keep. Built to collect.',
-  'Poseable PLA dinosaur collectible.',
-  649, 'INR', 'collectibles', array['collectibles','character-figures'],
-  'character-figures', array['dino','kids'], array['New'],
-  array[]::text[], '',
-  'PLA',
-  '[{"id":"v-small","label":"PLA / Matte / Small","material":"PLA","finish":"Matte","size":"Small","inStock":true,"price":{"currency":"INR","amount":649}}]'::jsonb,
-  'variant', 20, true, false, null, true
-),
-(
-  'hearth-keychain',
-  'Hearth Keychain',
-  'TI_HEARTH_KEY',
-  'A small charm for bags, keys, and gifting.',
-  'Everyday PLA charm. Pair it with a custom colour for gifting — we print to order in Patiala.',
-  'Small PLA charm for gifting.',
-  249, 'INR', 'keychains', array['keychains-charms'],
-  'keychains-charms', array['keychain','gift'], array['New'],
-  array[]::text[], '',
-  'PLA',
-  '[{"id":"v-one","label":"PLA / Gloss / Mini","material":"PLA","finish":"Gloss","size":"Small","inStock":true,"price":{"currency":"INR","amount":249}}]'::jsonb,
-  'variant', 40, true, false, null, true
-)
-on conflict (slug) do nothing;
+-- Deactivate legacy seed mocks (Aura Rocket / Nova Bear / Orbit Dino / Hearth Keychain).
+update products
+set active = false, featured = false, featured_rank = null, updated_at = now()
+where slug in ('aura-rocket', 'nova-bear', 'orbit-dino', 'hearth-keychain');

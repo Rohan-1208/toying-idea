@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAdminAuth } from "../../context/AdminAuth";
-import { Button, Input } from "../../components/ui";
-import { BrandLogo } from "../../components/BrandLogo";
+import { AdminButton, AdminInput } from "./ui";
 
 export default function AdminLogin() {
   const { login } = useAdminAuth();
@@ -12,34 +11,58 @@ export default function AdminLogin() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const submit = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const emailValue = String(data.get("email") || email).trim();
+    const passwordValue = String(data.get("password") || password);
     setError("");
     setLoading(true);
     try {
-      await login(email, password);
+      await login(emailValue, passwordValue);
       navigate("/admin");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed");
+      const message = err instanceof Error ? err.message : "Login failed";
+      setError(/unauthor|invalid credentials/i.test(message) ? "Email or password is wrong." : message);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-ink px-5">
-      <div className="w-full max-w-sm rounded-3xl bg-cream p-8 shadow-2xl">
-        <BrandLogo to={false} size="md" className="mb-6" />
-        <h1 className="font-display text-2xl font-bold text-ink">Admin sign in</h1>
-        <p className="mt-1 text-sm text-ink/55">Manage products, orders and inquiries.</p>
+    <div className="flex min-h-screen items-center justify-center bg-[#f5f4f0] px-5 dark:bg-[#0c0c0c]">
+      <div className="w-full max-w-sm rounded-2xl border border-black/8 bg-[#fafaf7] p-7 shadow-sm dark:border-white/10 dark:bg-[#111]">
+        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Studio</p>
+        <h1 className="mt-1 text-xl font-semibold tracking-tight text-ink">Sign in</h1>
+        <p className="mt-1 text-sm text-muted">Orders, customers, inbox, and products.</p>
 
-        <form onSubmit={submit} className="mt-6 space-y-4">
-          <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          <Input label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-          {error && <p className="rounded-xl bg-clay/10 px-3 py-2 text-sm text-clay-deep">{error}</p>}
-          <Button size="lg" className="w-full" disabled={loading}>
+        <form onSubmit={submit} className="mt-6 space-y-3">
+          <AdminInput
+            label="Email"
+            name="email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            autoComplete="username"
+          />
+          <AdminInput
+            label="Password"
+            name="password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            autoComplete="current-password"
+          />
+          {error ? (
+            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
+              {error}
+            </p>
+          ) : null}
+          <AdminButton type="submit" className="w-full" disabled={loading}>
             {loading ? "Signing in…" : "Sign in"}
-          </Button>
+          </AdminButton>
         </form>
       </div>
     </div>

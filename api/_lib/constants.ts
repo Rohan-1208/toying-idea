@@ -2,6 +2,7 @@ export const ORDER_STATUSES = [
   "pending",
   "confirmed",
   "printing",
+  "post-process",
   "shipped",
   "delivered",
   "cancelled",

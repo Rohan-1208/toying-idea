@@ -23,6 +23,7 @@ export function resolveVariantPrice(product: Product, variantId?: string): numbe
 
 export function resolveVariantLabel(product: Product, variantId?: string): string {
   const variants = (product.variants || []) as VariantLike[];
-  if (!variants.length || !variantId) return "";
+  // A single option ("PLA / Standard") isn't a choice, so keep it out of the order line name.
+  if (variants.length < 2 || !variantId) return "";
   return variants.find((v) => v.id === variantId)?.label || "";
 }

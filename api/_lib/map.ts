@@ -31,6 +31,8 @@ export function mapProduct(row: Row): Product {
     colors: (row.colors as string[]) || [],
     variants: (row.variants as Product["variants"]) || [],
     pricingMode: (row.pricing_mode as Product["pricingMode"]) || "variant",
+    specs: Array.isArray(row.specs) ? (row.specs as Product["specs"]) : [],
+    customizations: Array.isArray(row.customizations) ? (row.customizations as Product["customizations"]) : [],
     stock: Number(row.stock) || 0,
     lowStockThreshold: Number(row.low_stock_threshold) || 5,
     inStock: Boolean(row.in_stock),
@@ -70,6 +72,8 @@ export function productToRow(body: Record<string, unknown>): Row {
   assign("colors", body.colors);
   assign("variants", body.variants ?? []);
   assign("pricing_mode", body.pricingMode ?? body.pricing_mode ?? "variant");
+  assign("specs", body.specs);
+  assign("customizations", body.customizations);
   if (body.stock != null) assign("stock", Number(body.stock));
   if (body.lowStockThreshold != null) assign("low_stock_threshold", Number(body.lowStockThreshold));
   if (body.inStock != null) assign("in_stock", Boolean(body.inStock));
@@ -122,14 +126,42 @@ export function mapInquiry(row: Row): Inquiry {
   };
 }
 
+const REVIEW_IMG_MARK = /\n?<!--ti-images:(.*?)-->\s*$/;
+
+export function unpackReviewBody(raw: string): { body: string; images: string[] } {
+  const text = String(raw || "");
+  const match = text.match(REVIEW_IMG_MARK);
+  if (!match) return { body: text, images: [] };
+  return {
+    body: text.replace(REVIEW_IMG_MARK, "").trim(),
+    images: match[1]
+      .split("|")
+      .map((u) => u.trim())
+      .filter(Boolean)
+      .slice(0, 4),
+  };
+}
+
+export function packReviewBody(body: string, images: string[]): string {
+  const clean = body.trim();
+  if (!images.length) return clean;
+  return `${clean}\n<!--ti-images:${images.slice(0, 4).join("|")}-->`;
+}
+
 export function mapReview(row: Row): Review {
+  const columnImages = Array.isArray(row.images)
+    ? (row.images as string[]).filter(Boolean).slice(0, 4)
+    : [];
+  const packed = unpackReviewBody(String(row.body || ""));
+  const images = columnImages.length ? columnImages : packed.images;
   return {
     _id: String(row.id),
     slug: String(row.slug),
     authorName: String(row.author_name),
     rating: Number(row.rating),
     title: (row.title as string) || "",
-    body: String(row.body),
+    body: packed.body,
+    images,
     status: (row.status as Review["status"]) || "approved",
     createdAt: iso(row.created_at),
   };

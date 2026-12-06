@@ -2,6 +2,9 @@ import { useState } from "react";
 import { api } from "../lib/api";
 import { Button, Input, Textarea } from "../components/ui";
 import { PageHeader } from "../components/Layout";
+import { SITE, mailtoHref, whatsappHref } from "../lib/site";
+
+const WA = whatsappHref("Hi Toying Idea — I have a question.");
 
 export default function Contact() {
   const [form, setForm] = useState({ name: "", email: "", phone: "", message: "" });
@@ -42,29 +45,44 @@ export default function Contact() {
         subtitle="Orders, custom prints, wholesale, or press — drop a note and we'll get back to you."
       />
 
-      <div className="mx-auto mt-6 grid max-w-5xl gap-10 px-5 md:grid-cols-[1fr_1.3fr] md:px-8">
+      <div className="mx-auto mt-6 grid max-w-5xl gap-8 px-4 sm:px-5 md:grid-cols-[1fr_1.3fr] md:gap-10 md:px-8">
         <div className="space-y-6">
+          {WA ? (
+            <div>
+              <h4 className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted">WhatsApp</h4>
+              <a href={WA} target="_blank" rel="noreferrer" className="mt-1 block text-lg font-medium text-ink hover:text-clay">
+                Chat with us
+              </a>
+              <p className="mt-1 text-sm text-muted">Fastest for order and custom questions.</p>
+            </div>
+          ) : null}
           <div>
-            <h4 className="text-[11px] font-bold uppercase tracking-[0.2em] text-ink/40">Email</h4>
-            <a href="mailto:admin.toyingidea@gmail.com" className="mt-1 block text-lg font-medium text-ink hover:text-clay">
-              admin.toyingidea@gmail.com
+            <h4 className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted">Email</h4>
+            <a href={mailtoHref()} className="mt-1 block text-lg font-medium text-ink hover:text-clay">
+              {SITE.email}
             </a>
           </div>
           <div>
-            <h4 className="text-[11px] font-bold uppercase tracking-[0.2em] text-ink/40">Support</h4>
-            <p className="mt-1 text-ink/70">Order help and custom print questions.</p>
+            <h4 className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted">Instagram</h4>
+            <a href={SITE.instagramUrl} target="_blank" rel="noreferrer" className="mt-1 block text-lg font-medium text-ink hover:text-clay">
+              {SITE.instagramHandle}
+            </a>
           </div>
           <div>
-            <h4 className="text-[11px] font-bold uppercase tracking-[0.2em] text-ink/40">Hours</h4>
-            <p className="mt-1 text-ink/70">Mon–Sat, 10am – 7pm IST</p>
+            <h4 className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted">Support</h4>
+            <p className="mt-1 text-muted">Order help and custom print questions.</p>
+          </div>
+          <div>
+            <h4 className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted">Hours</h4>
+            <p className="mt-1 text-muted">Mon–Sat, 10am – 7pm IST</p>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-ink/10 bg-white/50 p-6 md:p-8">
+        <div className="rounded-3xl border border-clay/30 bg-elevated p-6 md:p-8">
           {done ? (
             <div className="py-10 text-center">
               <h3 className="font-display text-2xl font-bold text-ink">Message sent!</h3>
-              <p className="mt-2 text-ink/60">We'll get back to you soon.</p>
+              <p className="mt-2 text-muted">We'll get back to you soon.</p>
             </div>
           ) : (
             <form onSubmit={submit} className="space-y-4">

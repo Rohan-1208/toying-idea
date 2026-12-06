@@ -39,10 +39,19 @@ export function isAdminRequest(req: VercelRequest): boolean {
   }
 }
 
+const FALLBACK_ADMIN_EMAILS = ["admin.toyingidea@gmail.com", "admin@toyingidea.com"];
+
+function allowedAdminEmails(): Set<string> {
+  const configured = (process.env.ADMIN_EMAIL || "")
+    .split(/[,;\s]+/)
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+  return new Set(configured.length ? configured : FALLBACK_ADMIN_EMAILS);
+}
+
 // Validate admin credentials. Prefer ADMIN_PASSWORD_HASH (bcrypt) in production.
 export function checkAdminCredentials(email: string, password: string): boolean {
-  const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "admin.toyingidea@gmail.com";
-  if (email.trim().toLowerCase() !== ADMIN_EMAIL.toLowerCase()) return false;
+  if (!allowedAdminEmails().has(email.trim().toLowerCase())) return false;
 
   const hash = process.env.ADMIN_PASSWORD_HASH;
   if (hash) return bcrypt.compareSync(password, hash);

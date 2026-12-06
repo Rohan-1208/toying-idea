@@ -4,9 +4,15 @@ import { getSupabase } from "../_lib/supabase.js";
 import { mapMovement, mapProduct, throwIf } from "../_lib/map.js";
 import { verifyAdmin } from "../_lib/auth.js";
 import { adjustStock } from "../_lib/inventory.js";
+import { handleWorkshop } from "../_lib/workshop.js";
 
 export default withApi(async (req: VercelRequest, res: VercelResponse) => {
   verifyAdmin(req);
+  const resource = typeof req.query.resource === "string" ? req.query.resource : "";
+  if (resource) {
+    await handleWorkshop(req, res, resource);
+    return;
+  }
   const sb = getSupabase();
 
   if (req.method === "GET") {

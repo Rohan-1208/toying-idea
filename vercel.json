@@ -4,6 +4,45 @@
   "outputDirectory": "dist",
   "framework": "vite",
   "trailingSlash": false,
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/campaigns/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=2592000" }
+      ]
+    },
+    {
+      "source": "/categories/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=2592000" }
+      ]
+    },
+    {
+      "source": "/catalogue/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=2592000" }
+      ]
+    },
+    {
+      "source": "/(.*)\\.(png|jpg|jpeg|webp|svg|ico|woff2)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=2592000" }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/auth/login",
@@ -24,38 +63,6 @@
     {
       "source": "/api/inquiries/:id",
       "destination": "/api/inquiries?id=:id"
-    },
-    {
-      "source": "/api/uploads/:id",
-      "destination": "/api/health?resource=uploads"
-    },
-    {
-      "source": "/api/studio/print-jobs/:id",
-      "destination": "/api/studio?resource=print-jobs&id=:id"
-    },
-    {
-      "source": "/api/studio/drafts/:id",
-      "destination": "/api/studio?resource=drafts&id=:id"
-    },
-    {
-      "source": "/api/studio/:resource",
-      "destination": "/api/studio?resource=:resource"
-    },
-    {
-      "source": "/api/admin/agent-os",
-      "destination": "/api/agent-os"
-    },
-    {
-      "source": "/api/admin/agent-os/:a",
-      "destination": "/api/agent-os?a=:a"
-    },
-    {
-      "source": "/api/admin/agent-os/:a/:b",
-      "destination": "/api/agent-os?a=:a&b=:b"
-    },
-    {
-      "source": "/api/admin/agent-os/:a/:b/:c",
-      "destination": "/api/agent-os?a=:a&b=:b&c=:c"
     },
     {
       "source": "/((?!api/|src/|@|node_modules/|assets/)(?!.*\\.).*)",

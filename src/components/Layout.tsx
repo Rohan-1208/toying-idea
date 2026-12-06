@@ -14,7 +14,7 @@ function ScrollToTop() {
 
 export function Layout() {
   return (
-    <div className="flex min-h-screen flex-col bg-cream">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-cream text-ink">
       <ScrollToTop />
       <Navbar />
       <main className="flex-1">
@@ -26,7 +26,6 @@ export function Layout() {
   );
 }
 
-// Standard page heading block reused across content pages.
 export function PageHeader({
   eyebrow,
   title,
@@ -37,16 +36,19 @@ export function PageHeader({
   subtitle?: string;
 }) {
   return (
-    <div className="mx-auto max-w-7xl px-5 pb-2 pt-12 md:px-8 md:pt-16">
-      {eyebrow && (
-        <span className="text-[11px] font-semibold uppercase tracking-[0.28em] text-ink/40">
-          {eyebrow}
-        </span>
-      )}
-      <h1 className="mt-3 max-w-3xl font-display text-4xl font-bold tracking-tightish text-ink md:text-5xl lg:text-6xl">
-        {title}
-      </h1>
-      {subtitle && <p className="mt-4 max-w-xl text-base leading-relaxed text-ink/60 md:text-lg">{subtitle}</p>}
+    <div className="bg-wash-mix">
+      <div className="mx-auto max-w-7xl px-4 pb-2 pt-8 sm:px-5 sm:pt-10 md:px-8 md:pt-14">
+        {eyebrow && (
+          <p className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.2em] text-clay">
+            {eyebrow}
+            <span className="h-0.5 w-10 bg-clay" aria-hidden />
+          </p>
+        )}
+        <h1 className="mt-4 max-w-3xl font-card text-[2.5rem] font-semibold leading-[0.95] tracking-[0.02em] text-ink sm:text-5xl md:text-6xl">
+          {title}
+        </h1>
+        {subtitle && <p className="mt-4 max-w-xl text-base leading-relaxed text-muted md:text-lg">{subtitle}</p>}
+      </div>
     </div>
   );
 }

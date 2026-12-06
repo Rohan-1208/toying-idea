@@ -1,14 +1,125 @@
-import type { Product, Order, Inquiry, InventoryMovement, Review, StudioDraft, PrintJob } from "./types";
+import type { Product, Order, Inquiry, InventoryMovement, Review } from "./types";
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, "") || "/api";
 
 const TOKEN_KEY = "ti_admin_token";
+
+export const EXPENSE_CATEGORIES = [
+  "Materials/Filament",
+  "Equipment",
+  "Stall/Event Fees",
+  "Marketing",
+  "Maintenance",
+  "Other",
+] as const;
+
+export type WorkshopSettings = {
+  laborRate: number;
+  failureRate: number;
+  gstPercent: number;
+  whatsappEnabled: boolean;
+  whatsappPhone: string;
+  notifyEmail: string;
+  budgets: Record<string, number>;
+  lockedMonths: string[];
+};
+
+export type WorkshopMaterial = {
+  id: string;
+  name: string;
+  type: string;
+  color: string;
+  supplier: string;
+  qty: number;
+  unitCost: number;
+  reorderAt: number;
+  value: number;
+  low: boolean;
+  updatedAt: string;
+};
+
+export type WorkshopPrinter = {
+  id: string;
+  name: string;
+  model: string;
+  status: "idle" | "printing" | "maintenance";
+  notes: string;
+  updatedAt: string;
+};
+
+export type WorkshopExpense = {
+  id: string;
+  spentOn: string;
+  category: (typeof EXPENSE_CATEGORIES)[number];
+  description: string;
+  vendor: string;
+  amount: number;
+  gst: number;
+  updatedAt: string;
+};
+
+export type WorkshopOps = {
+  pipeline: { quote: number; approved: number; printing: number; postProcess: number; shipped: number };
+  unpaid: { count: number; amount: number };
+  month: { revenue: number; expenses: number; profit: number; orders: number; margin: number };
+  allTime: { orders: number; revenue: number };
+  trend: Array<{ month: string; label: string; revenue: number }>;
+  recent: Array<{ id?: string; orderNumber: string; name: string; summary: string; total: number; at?: string }>;
+  lowStock: WorkshopMaterial[];
+};
+
+export type WorkshopFinance = {
+  from: string;
+  to: string;
+  compare: "period" | "year";
+  current: { sales: number; costs: number; profit: number; owed: number };
+  previous: { sales: number; costs: number; profit: number };
+  byCategory: Array<{ category: string; amount: number; share: number }>;
+  cashflow: Array<{ month: string; label: string; inflow: number; outflow: number; net: number }>;
+  owed: Array<{ id?: string; orderNumber: string; name: string; total: number; at?: string; status: string }>;
+  tax: { collected: number; paid: number; payable: number; rate: number };
+  budgets: Array<{ category: string; budget: number; spent: number }>;
+  lockedMonths: string[];
+};
+
+export type WorkshopForecast = {
+  confirmed: { amount: number; count: number };
+  pipeline: { amount: number; count: number };
+  production: { amount: number; count: number };
+  nextMonth: number;
+  followUps: Array<{ id?: string; orderNumber: string; name: string; total: number; days: number; status: string }>;
+  trend: Array<{ month: string; label: string; revenue: number }>;
+};
+
+function workshopCrud<T>(resource: string) {
+  return {
+    list: () => request<{ items: T[] }>("/inventory", { query: { resource }, admin: true }),
+    create: (body: unknown) =>
+      request<{ item: T }>("/inventory", { method: "POST", query: { resource }, body, admin: true }),
+    update: (id: string, body: unknown) =>
+      request<{ item: T }>("/inventory", { method: "PATCH", query: { resource, id }, body, admin: true }),
+    remove: (id: string) =>
+      request<{ ok: boolean }>("/inventory", { method: "DELETE", query: { resource, id }, admin: true }),
+  };
+}
 
 export const auth = {
   getToken: () => localStorage.getItem(TOKEN_KEY),
   setToken: (t: string) => localStorage.setItem(TOKEN_KEY, t),
   clear: () => localStorage.removeItem(TOKEN_KEY),
   isAuthed: () => !!localStorage.getItem(TOKEN_KEY),
+};
+
+export type AdminCustomer = {
+  key: string;
+  name: string;
+  email: string;
+  phone: string;
+  orderCount: number;
+  spend: number;
+  lastOrderAt: string | null;
+  openInquiries: number;
+  inquiryCount: number;
 };
 
 async function request<T>(
@@ -59,9 +170,15 @@ export const api = {
     list: (query?: Record<string, string | undefined>) =>
       request<{ items: Product[]; total: number }>("/products", { query }),
     get: (slug: string) => request<{ product: Product }>(`/products/${encodeURIComponent(slug)}`),
-    adminList: () =>
-      request<{ items: Product[]; total: number }>("/products", {
-        query: { all: 1, limit: 100 },
+    adminList: (query?: Record<string, string | number | undefined>) =>
+      request<{ items: Product[]; total: number; page?: number; limit?: number }>("/products", {
+        query: { all: 1, limit: 100, ...query },
+        admin: true,
+      }),
+    adminCreate: (body: Partial<Product>) =>
+      request<{ product: Product }>("/products", {
+        method: "POST",
+        body,
         admin: true,
       }),
     adminUpdate: (id: string, body: Partial<Product>) =>
@@ -69,6 +186,25 @@ export const api = {
         method: "PATCH",
         body,
         admin: true,
+      }),
+    adminDelete: (id: string) =>
+      request<{ ok: boolean }>(`/products/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        admin: true,
+      }),
+    adminFixCatalog: () =>
+      request<{ ok: boolean; deactivated: number; updated: number; total: number }>("/products", {
+        method: "POST",
+        body: { action: "fix-catalog" },
+        admin: true,
+        timeoutMs: 60_000,
+      }),
+    adminMirrorImages: () =>
+      request<{ ok: boolean; migrated: number; failed: string[]; remaining: number }>("/products", {
+        method: "POST",
+        body: { action: "mirror-images" },
+        admin: true,
+        timeoutMs: 60_000,
       }),
   },
 
@@ -89,10 +225,10 @@ export const api = {
     }) => request<{ order: Order }>("/orders", { method: "POST", body, timeoutMs: 30_000 }),
     track: (idOrNumber: string, email: string) =>
       request<{ order: Order }>(`/orders/${encodeURIComponent(idOrNumber)}`, { query: { email } }),
-    trackPublic: (orderNumber: string, email: string) =>
-      request<{ order: import("./types").ShopifyTrackedOrder }>("/track", {
+    trackPublic: (orderNumber: string, contact: string) =>
+      request<{ order: import("./types").TrackedOrder }>("/track", {
         method: "POST",
-        body: { orderNumber, email },
+        body: { orderNumber, contact },
       }),
     adminList: (query?: Record<string, string | undefined>) =>
       request<{ items: Order[]; total: number }>("/orders", { query, admin: true }),
@@ -121,6 +257,21 @@ export const api = {
       }),
   },
 
+  customers: {
+    list: (query?: Record<string, string | undefined>) =>
+      request<{ items: AdminCustomer[]; total: number }>("/admin/customers", { query, admin: true }),
+    get: (key: string) =>
+      request<{ customer: AdminCustomer; orders: Order[]; inquiries: Inquiry[] }>("/admin/customers", {
+        query: { key },
+        admin: true,
+      }),
+  },
+
+  email: {
+    send: (body: { to: string; subject: string; body: string; inquiryId?: string }) =>
+      request<{ ok: boolean }>("/admin/email", { method: "POST", body, admin: true, timeoutMs: 30_000 }),
+  },
+
   authApi: {
     login: (email: string, password: string) =>
       request<{ token: string; admin: { email: string; role: string } }>("/auth/login", {
@@ -135,11 +286,13 @@ export const api = {
       totalOrders: number;
       totalProducts: number;
       openInquiries: number;
+      openOrders: number;
       lowStock: number;
       revenue: number;
       byStatus: Record<string, number>;
-      pendingDrafts: number;
       recentOrders: Order[];
+      attentionOrders: Order[];
+      attentionInquiries: Inquiry[];
     }>("/admin/stats", { admin: true }),
 
   inventory: {
@@ -153,6 +306,26 @@ export const api = {
       request<{ product: Product }>("/inventory", { method: "POST", body, admin: true }),
   },
 
+  workshop: {
+    ops: () => request<WorkshopOps>("/inventory", { query: { resource: "ops" }, admin: true }),
+    finance: (query?: { from?: string; to?: string; compare?: "period" | "year" }) =>
+      request<WorkshopFinance>("/inventory", { query: { resource: "finance", ...query }, admin: true }),
+    forecast: () => request<WorkshopForecast>("/inventory", { query: { resource: "forecast" }, admin: true }),
+    settings: {
+      get: () => request<{ settings: WorkshopSettings }>("/inventory", { query: { resource: "settings" }, admin: true }),
+      save: (body: WorkshopSettings) =>
+        request<{ settings: WorkshopSettings }>("/inventory", {
+          method: "PUT",
+          query: { resource: "settings" },
+          body,
+          admin: true,
+        }),
+    },
+    materials: workshopCrud<WorkshopMaterial>("materials"),
+    printers: workshopCrud<WorkshopPrinter>("printers"),
+    expenses: workshopCrud<WorkshopExpense>("expenses"),
+  },
+
   health: () => request<{ ok: boolean; db: string; provider?: string; dbError?: string }>("/health"),
 
   collections: () => request<{ collections: string[]; categories: string[] }>("/collections"),
@@ -162,80 +335,18 @@ export const api = {
       request<{ items: Review[]; summary: { average: number; count: number } }>("/reviews", {
         query: { slug },
       }),
-    create: (body: { slug: string; authorName: string; rating: number; title?: string; body: string }) =>
+    recent: () => request<{ items: Review[] }>("/reviews", { query: { recent: 1 } }),
+    create: (body: {
+      slug: string;
+      authorName: string;
+      rating: number;
+      title?: string;
+      body: string;
+      images?: string[];
+    }) =>
       request<{ review: Review; summary: { average: number; count: number } }>("/reviews", {
         method: "POST",
         body,
-      }),
-  },
-
-  studio: {
-    upload: (file: { filename: string; contentType: string; data: string }) =>
-      request<{ url: string }>("/studio/upload", { method: "POST", body: file, admin: true, timeoutMs: 60_000 }),
-    catalogGenerate: (body: { photos: string[]; notes?: string; extraImages?: number }) =>
-      request<{ draft: StudioDraft }>("/studio/catalog", {
-        method: "POST",
-        body,
-        admin: true,
-        timeoutMs: 120_000,
-      }),
-    drafts: (status = "pending") =>
-      request<{ items: StudioDraft[] }>("/studio/drafts", { query: { status }, admin: true }),
-    patchDraft: (id: string, body: { payload?: Record<string, unknown>; title?: string }) =>
-      request<{ draft: StudioDraft }>("/studio/drafts", {
-        method: "PATCH",
-        body,
-        query: { id },
-        admin: true,
-      }),
-    approveDraft: (id: string) =>
-      request<{ draft: StudioDraft; result?: unknown }>("/studio/drafts", {
-        method: "POST",
-        query: { id, action: "approve" },
-        admin: true,
-        timeoutMs: 30_000,
-      }),
-    rejectDraft: (id: string) =>
-      request<{ draft: StudioDraft }>("/studio/drafts", {
-        method: "POST",
-        query: { id, action: "reject" },
-        admin: true,
-      }),
-    printJobs: () => request<{ items: PrintJob[] }>("/studio/print-jobs", { admin: true }),
-    patchPrintJob: (id: string, body: { status?: string; printer?: string; dueAt?: string; notes?: string }) =>
-      request<{ job: PrintJob }>("/studio/print-jobs", {
-        method: "PATCH",
-        body,
-        query: { id },
-        admin: true,
-      }),
-    inboxDraft: (inquiryId: string) =>
-      request<{ draft: StudioDraft }>("/studio/inbox", {
-        method: "POST",
-        body: { inquiryId, action: "draft" },
-        admin: true,
-        timeoutMs: 60_000,
-      }),
-    inboxSend: (draftId: string) =>
-      request<{ draft: StudioDraft }>("/studio/inbox", {
-        method: "POST",
-        body: { action: "send", draftId },
-        admin: true,
-      }),
-    marketing: (body: { productName?: string; trend?: string; extraImages?: number }) =>
-      request<{ draft: StudioDraft }>("/studio/marketing", {
-        method: "POST",
-        body,
-        admin: true,
-        timeoutMs: 120_000,
-      }),
-    websiteTickets: () =>
-      request<{ items: Array<Record<string, unknown>> }>("/studio/website", { admin: true }),
-    websiteRequest: (requestText: string) =>
-      request<{ draft: StudioDraft }>("/studio/website", {
-        method: "POST",
-        body: { request: requestText },
-        admin: true,
         timeoutMs: 60_000,
       }),
   },

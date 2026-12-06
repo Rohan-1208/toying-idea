@@ -80,9 +80,16 @@ export default withApi(async (req: VercelRequest, res: VercelResponse) => {
         await restoreCancelledOrder(prev.items, prev.orderNumber);
       }
       if (body.status && body.status !== prev.status) {
-        if (body.status === "printing" || body.status === "confirmed") {
+        const jobStatus: Record<string, string> = {
+          confirmed: "queued",
+          printing: "printing",
+          "post-process": "post-process",
+          shipped: "shipped",
+          delivered: "shipped",
+        };
+        if (body.status && jobStatus[body.status]) {
           await sb.from("print_jobs").update({
-            status: body.status === "printing" ? "printing" : "queued",
+            status: jobStatus[body.status],
             updated_at: new Date().toISOString(),
           }).eq("order_id", existing.id);
         }

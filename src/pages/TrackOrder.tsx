@@ -1,11 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
-import type { ShopifyTrackedOrder } from "../lib/types";
+import type { TrackedOrder } from "../lib/types";
 import { Button, Input, Spinner } from "../components/ui";
 import { PageHeader } from "../components/Layout";
 
-const STEPS: { id: ShopifyTrackedOrder["step"]; label: string }[] = [
+const STEPS: { id: TrackedOrder["step"]; label: string }[] = [
   { id: "placed", label: "Placed" },
   { id: "confirmed", label: "Confirmed" },
   { id: "printing", label: "Preparing" },
@@ -20,7 +20,6 @@ function formatLabel(value: string) {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-/** Keep TI as the default order prefix while the customer types. */
 function withTiPrefix(raw: string): string {
   const upper = raw.toUpperCase().replace(/\s+/g, "");
   if (!upper || upper === "#" || upper === "#T" || upper === "#TI") return "TI";
@@ -33,17 +32,17 @@ function withTiPrefix(raw: string): string {
 export default function TrackOrder() {
   const [params] = useSearchParams();
   const [orderNumber, setOrderNumber] = useState(() => withTiPrefix(params.get("order") || "TI"));
-  const [email, setEmail] = useState(params.get("email") || "");
-  const [order, setOrder] = useState<ShopifyTrackedOrder | null>(null);
+  const [contact, setContact] = useState(params.get("email") || params.get("phone") || params.get("contact") || "");
+  const [order, setOrder] = useState<TrackedOrder | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const lookup = async (number: string, mail: string) => {
+  const lookup = async (number: string, contactValue: string) => {
     setError("");
     setOrder(null);
     setLoading(true);
     try {
-      const { order: result } = await api.orders.trackPublic(withTiPrefix(number).trim(), mail.trim());
+      const { order: result } = await api.orders.trackPublic(withTiPrefix(number).trim(), contactValue.trim());
       setOrder(result);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Order not found.");
@@ -55,19 +54,19 @@ export default function TrackOrder() {
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     const normalized = withTiPrefix(orderNumber);
-    if (!normalized.replace(/^TI$/i, "").trim() || !email.trim()) {
-      setError("Enter your order number and email.");
+    if (!normalized.replace(/^TI$/i, "").trim() || !contact.trim()) {
+      setError("Enter your order number and the email or phone from checkout.");
       return;
     }
     setOrderNumber(normalized);
-    lookup(normalized, email);
+    lookup(normalized, contact);
   };
 
   useEffect(() => {
     const initialOrder = params.get("order") || "";
-    const initialEmail = params.get("email") || "";
-    if (initialOrder && initialEmail) {
-      lookup(initialOrder, initialEmail);
+    const initialContact = params.get("email") || params.get("phone") || params.get("contact") || "";
+    if (initialOrder && initialContact) {
+      lookup(initialOrder, initialContact);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
@@ -80,67 +79,62 @@ export default function TrackOrder() {
       <PageHeader
         eyebrow="Support"
         title="Track your order"
-        subtitle="Enter the order number (e.g. TI1005) and email from your confirmation message."
+        subtitle="Order number plus the email or phone you used at checkout."
       />
 
-      <div className="mx-auto mt-6 max-w-2xl space-y-6 px-5 md:px-8">
-        <form
-          onSubmit={onSubmit}
-          className="grid gap-4 rounded-3xl border border-ink/10 bg-cream-100 p-6 sm:grid-cols-[1.1fr_1.3fr_auto]"
-        >
+      <div className="mx-auto mt-6 max-w-xl space-y-6 px-4 sm:px-5 md:px-8">
+        <form onSubmit={onSubmit} className="space-y-4 rounded-3xl border border-line bg-elevated p-5 sm:p-6">
           <Input
             label="Order number"
             placeholder="TI1005"
             value={orderNumber}
             onChange={(e) => setOrderNumber(withTiPrefix(e.target.value))}
             onFocus={(e) => {
-              // Place cursor after the TI prefix so customers type the number
               const el = e.currentTarget;
               if (el.value === "TI") {
                 requestAnimationFrame(() => el.setSelectionRange(2, 2));
               }
             }}
             autoComplete="off"
+            required
           />
           <Input
-            label="Email"
-            type="email"
-            placeholder="you@email.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
+            label="Email or phone from checkout"
+            placeholder="you@email.com or 10-digit mobile"
+            value={contact}
+            onChange={(e) => setContact(e.target.value)}
+            autoComplete="username"
+            required
           />
-          <div className="flex items-end">
-            <Button className="w-full sm:w-auto" disabled={loading}>
-              {loading ? (
-                <span className="inline-flex items-center gap-2">
-                  <Spinner className="h-4 w-4" /> Looking…
-                </span>
-              ) : (
-                "Track"
-              )}
-            </Button>
-          </div>
+          <Button className="w-full" disabled={loading}>
+            {loading ? (
+              <span className="inline-flex items-center gap-2">
+                <Spinner className="h-4 w-4" /> Looking…
+              </span>
+            ) : (
+              "Find my order"
+            )}
+          </Button>
         </form>
 
         {error && <p className="rounded-xl bg-clay/10 px-4 py-3 text-sm text-clay-deep">{error}</p>}
 
         {order && (
-          <div className="rounded-3xl border border-ink/10 bg-white/70 p-6">
+          <div className="rounded-3xl border border-clay/30 bg-elevated p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-sm text-ink/50">Order</p>
+                <p className="text-sm text-muted">Order</p>
                 <p className="font-display text-2xl font-bold text-ink">{order.orderNumber}</p>
                 {order.processedAt && (
-                  <p className="mt-1 text-xs text-ink/45">
+                  <p className="mt-1 text-xs text-muted">
                     Placed {new Date(order.processedAt).toLocaleString("en-IN")}
                   </p>
                 )}
               </div>
               <div className="text-right text-sm">
-                <p className="text-ink/50">Payment</p>
+                <p className="text-muted">Payment</p>
                 <p className="font-medium text-ink">{formatLabel(order.financialStatus)}</p>
-                <p className="mt-2 text-ink/50">Fulfillment</p>
+                <p className="mt-2 text-muted">Status</p>
                 <p className="font-medium text-ink">{formatLabel(order.fulfillmentStatus)}</p>
               </div>
             </div>
@@ -153,7 +147,7 @@ export default function TrackOrder() {
                     <li
                       key={s.id}
                       className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
-                        done ? "bg-teal text-white" : "bg-ink/5 text-ink/40"
+                        done ? "bg-teal text-white" : "bg-ink/5 text-muted"
                       }`}
                     >
                       {s.label}
@@ -164,22 +158,18 @@ export default function TrackOrder() {
             )}
 
             {cancelled && (
-              <p className="mt-6 rounded-xl bg-clay/10 px-4 py-3 text-sm text-clay-deep">
-                This order was cancelled.
-              </p>
+              <p className="mt-6 rounded-xl bg-clay/10 px-4 py-3 text-sm text-clay-deep">This order was cancelled.</p>
             )}
 
             {order.fulfillments.length > 0 && (
-              <div className="mt-8 border-t border-ink/10 pt-6">
+              <div className="mt-8 border-t border-line pt-6">
                 <h3 className="font-display text-lg font-bold text-ink">Shipping</h3>
                 <ul className="mt-3 space-y-3">
                   {order.fulfillments.map((f, i) => (
-                    <li key={i} className="rounded-2xl bg-cream-100 px-4 py-3 text-sm">
+                    <li key={i} className="rounded-2xl border border-line bg-ink/5 px-4 py-3 text-sm">
                       <p className="font-medium text-ink">{formatLabel(f.status)}</p>
                       {(f.carrier || f.number) && (
-                        <p className="mt-1 text-ink/60">
-                          {[f.carrier, f.number].filter(Boolean).join(" · ")}
-                        </p>
+                        <p className="mt-1 text-muted">{[f.carrier, f.number].filter(Boolean).join(" · ")}</p>
                       )}
                       {f.url && (
                         <a
@@ -197,11 +187,11 @@ export default function TrackOrder() {
               </div>
             )}
 
-            <div className="mt-8 border-t border-ink/10 pt-6">
+            <div className="mt-8 border-t border-line pt-6">
               <h3 className="font-display text-lg font-bold text-ink">Items</h3>
               <ul className="mt-3 space-y-2 text-sm">
                 {order.items.map((it, i) => (
-                  <li key={i} className="flex justify-between gap-3 text-ink/70">
+                  <li key={i} className="flex justify-between gap-3 text-muted">
                     <span>{it.title}</span>
                     <span className="shrink-0 font-medium text-ink">×{it.quantity}</span>
                   </li>
@@ -209,12 +199,7 @@ export default function TrackOrder() {
               </ul>
             </div>
 
-            <div className="mt-8 flex flex-wrap gap-3">
-              {order.statusPageUrl && (
-                <Button href={order.statusPageUrl} target="_blank" rel="noreferrer">
-                  Full order status
-                </Button>
-              )}
+            <div className="mt-8">
               <Button to="/contact" variant="secondary">
                 Need help?
               </Button>
@@ -222,7 +207,7 @@ export default function TrackOrder() {
           </div>
         )}
 
-        <p className="text-center text-sm text-ink/50">
+        <p className="text-center text-sm text-muted">
           Can’t find it?{" "}
           <Link to="/contact" className="font-semibold text-clay hover:underline">
             Contact us

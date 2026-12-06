@@ -2,14 +2,18 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import type { Product } from "../lib/types";
+import { loadCatalog } from "../lib/catalog";
+import { normalizeProduct } from "../lib/product-normalize";
 import { ProductGallery } from "../components/ProductGallery";
 import { ProductReviews } from "../components/ProductReviews";
 import { StarRating } from "../components/StarRating";
-import { Badge, Button, Spinner } from "../components/ui";
+import { Badge, Button, Input, Select, Spinner, Textarea } from "../components/ui";
+import { customizationFields, MAX_LEN, productSpecs } from "../lib/product-details";
 import { ProductCard } from "../components/ProductCard";
 import { formatINR } from "../lib/format";
 import { resolveProductImage, resolveProductPrice, resolveVariant, isBundleProduct, bundleIncludes } from "../lib/cart";
 import { useCart } from "../context/CartContext";
+import { whatsappHref } from "../lib/site";
 
 export default function ProductDetail() {
   const { slug = "" } = useParams();
@@ -21,16 +25,20 @@ export default function ProductDetail() {
   const [variantId, setVariantId] = useState("");
   const [finish, setFinish] = useState("");
   const [color, setColor] = useState("");
+  const [custom, setCustom] = useState<Record<string, string>>({});
+  const [customError, setCustomError] = useState("");
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setQty(1);
+    setCustom({});
+    setCustomError("");
     api.products
       .get(slug)
       .then((res) => {
         if (!active) return;
-        const p = res.product;
+        const p = normalizeProduct(res.product);
         setProduct(p);
         const variant = p ? resolveVariant(p, "") : undefined;
         setVariantId(variant?.id || "");
@@ -38,10 +46,24 @@ export default function ProductDetail() {
         setColor(p?.colors?.[0] || "");
         setLoading(false);
         if (p) {
-          const cat = p.categories?.[0] || p.category;
-          api.products
-            .list({ category: cat })
-            .then((r) => active && setRelated(r.items.filter((item) => item.slug !== slug).slice(0, 4)));
+          const cat = (p.categories?.[0] || p.category || "").toLowerCase();
+          loadCatalog()
+            .then((r) => {
+              if (!active) return;
+              setRelated(
+                r.items
+                  .filter((item) => {
+                    if (item.slug === slug) return false;
+                    if (!cat) return true;
+                    return (
+                      (item.category || "").toLowerCase() === cat ||
+                      (item.categories || []).some((c) => c.toLowerCase() === cat)
+                    );
+                  })
+                  .slice(0, 4)
+              );
+            })
+            .catch(() => {});
         }
       })
       .catch(() => {
@@ -62,10 +84,9 @@ export default function ProductDetail() {
   const unitPrice = product ? resolveProductPrice(product, variantId) : 0;
   const galleryImages = useMemo(() => {
     if (!product) return [];
-    const imgs = product.images?.length ? product.images : [];
-    const thumb = product.thumbnail;
-    if (thumb && !imgs.includes(thumb)) return [thumb, ...imgs];
-    return imgs.length ? imgs : thumb ? [thumb] : [];
+    // The thumbnail is a small card-sized copy, so only fall back to it when there are no full images.
+    if (product.images?.length) return product.images;
+    return product.thumbnail ? [product.thumbnail] : [];
   }, [product]);
 
   if (loading) {
@@ -80,7 +101,7 @@ export default function ProductDetail() {
     return (
       <div className="mx-auto max-w-3xl px-5 py-32 text-center">
         <h1 className="font-display text-3xl font-bold text-ink">Product not found</h1>
-        <p className="mt-3 text-ink/60">It may have been removed or the link is incorrect.</p>
+        <p className="mt-3 text-muted">It may have been removed or the link is incorrect.</p>
         <Button to="/shop" className="mt-6">Back to shop</Button>
       </div>
     );
@@ -89,30 +110,72 @@ export default function ProductDetail() {
   const bundle = product ? isBundleProduct(product) : false;
   const includes = product ? bundleIncludes(product) : [];
 
-  const onAdd = () =>
+  const variantChoices = (product.variants || []).filter((v) => v.inStock !== false);
+  const fields = customizationFields(product);
+  const specs = productSpecs(product);
+
+  const onAdd = () => {
+    const missing = fields.find((f) => f.required && !custom[f.label]?.trim());
+    if (missing) {
+      setCustomError(`Please fill in “${missing.label}” before adding to cart.`);
+      document.getElementById("customize")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    const badLink = fields.find(
+      (f) => f.type === "link" && custom[f.label]?.trim() && !/^https?:\/\/\S+$/i.test(custom[f.label].trim())
+    );
+    if (badLink) {
+      setCustomError(`“${badLink.label}” must be a link starting with https://`);
+      document.getElementById("customize")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    setCustomError("");
+    const filled = Object.fromEntries(
+      Object.entries(custom)
+        .map(([k, v]) => [k, v.trim()])
+        .filter(([, v]) => v)
+    );
     add(product, qty, {
-      ...(bundle ? { bundle: "1" } : { variantId: selectedVariant?.id || "", variantLabel: selectedVariant?.label || "" }),
+      ...(bundle
+        ? { bundle: "1" }
+        : {
+            variantId: selectedVariant?.id || "",
+            // A lone "PLA / Standard" option isn't a choice the customer made, so don't echo it in the cart.
+            variantLabel: variantChoices.length > 1 ? selectedVariant?.label || "" : "",
+          }),
       finish,
       color,
+      ...filled,
     });
+  };
+
+  const waCustom = whatsappHref(`Hi Toying Idea — I’d like a custom version of ${product.name}.`);
 
   return (
     <div className="pb-16">
-      <div className="mx-auto max-w-7xl px-5 pt-6 md:px-8">
-        <nav className="text-sm text-ink/50">
+      <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-5 md:px-8">
+        <nav className="truncate text-sm text-muted">
           <Link to="/shop" className="hover:text-clay">Shop</Link>
           <span className="px-2">/</span>
-          <span className="text-ink/70">{product.name}</span>
+          <span className="text-muted">{product.name}</span>
         </nav>
       </div>
 
-      <div className="mx-auto mt-6 grid max-w-7xl gap-10 px-5 md:grid-cols-2 md:px-8">
+      <div className="mx-auto mt-5 grid max-w-7xl gap-8 px-4 sm:px-5 md:mt-6 md:grid-cols-2 md:gap-10 md:px-8">
         <div>
           {galleryImages.length > 0 ? (
             <ProductGallery images={galleryImages} alt={product.name} />
           ) : (
-            <div className="aspect-square overflow-hidden rounded-3xl bg-cream-200">
-              <img src={resolveProductImage(product)} alt={product.name} className="h-full w-full object-cover" />
+            <div className="aspect-square overflow-hidden rounded-3xl border border-line bg-[#F3EEE6]">
+              <img
+                src={resolveProductImage(product, 900)}
+                alt={product.name}
+                width={900}
+                height={900}
+                decoding="async"
+                fetchPriority="high"
+                className="h-full w-full object-cover"
+              />
             </div>
           )}
         </div>
@@ -125,19 +188,19 @@ export default function ProductDetail() {
               ))}
             </div>
           )}
-          <h1 className="font-display text-4xl font-bold leading-tight tracking-tightish text-ink md:text-5xl">
+          <h1 className="font-display text-[2rem] font-semibold leading-[0.95] tracking-[-0.045em] text-ink sm:text-4xl md:text-5xl">
             {product.name}
           </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <StarRating value={product.rating ?? 5} />
-            {(product.reviewCount ?? 0) > 0 && (
-              <span className="text-sm text-ink/50">
-                {(product.rating ?? 5).toFixed(1)} · {product.reviewCount} reviews
+          {(product.reviewCount ?? 0) > 0 && product.rating != null && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <StarRating value={product.rating} />
+              <span className="text-sm text-muted">
+                {product.rating.toFixed(1)} · {product.reviewCount} reviews
               </span>
-            )}
-          </div>
+            </div>
+          )}
           {(product.tagline || product.collectionName) && (
-            <p className="mt-2 text-ink/50">
+            <p className="mt-2 text-muted">
               {product.tagline || `${product.collectionName} collection`}
             </p>
           )}
@@ -145,45 +208,55 @@ export default function ProductDetail() {
           <div className="mt-5 flex items-baseline gap-3">
             <span className="font-display text-3xl font-bold text-ink">{formatINR(unitPrice)}</span>
             {product.compareAtPrice ? (
-              <span className="text-lg text-ink/40 line-through">{formatINR(product.compareAtPrice)}</span>
+              <span className="text-lg text-muted line-through">{formatINR(product.compareAtPrice)}</span>
             ) : null}
           </div>
 
-          <p className="mt-5 leading-relaxed text-ink/70">{product.description || product.shortDescription}</p>
+          <div className="mt-5 space-y-3 leading-relaxed text-muted">
+            {(product.description || product.shortDescription || "")
+              .split(/\n\s*\n/)
+              .map((para) => para.trim())
+              .filter(Boolean)
+              .map((para, i) => (
+                <p key={i} className="whitespace-pre-line">
+                  {para}
+                </p>
+              ))}
+          </div>
 
           {bundle && includes.length > 0 && (
             <div className="mt-6">
-              <span className="text-sm font-medium text-ink/70">This collection includes</span>
+              <span className="text-sm font-medium text-muted">This collection includes</span>
               <ul className="mt-2 space-y-1.5">
                 {includes.map((item) => (
-                  <li key={item} className="flex items-center gap-2 text-sm text-ink/70">
+                  <li key={item} className="flex items-center gap-2 text-sm text-muted">
                     <span className="h-1.5 w-1.5 rounded-full bg-clay" />
                     {item}
                   </li>
                 ))}
               </ul>
-              <p className="mt-3 text-sm text-ink/50">Sold as one complete collection for {formatINR(product.price)}.</p>
+              <p className="mt-3 text-sm text-muted">Sold as one complete collection for {formatINR(product.price)}.</p>
             </div>
           )}
 
-          {!bundle && product.variants && product.variants.length > 0 && (
+          {!bundle && variantChoices.length > 1 && (
             <div className="mt-6">
-              <span className="text-sm font-medium text-ink/70">Option</span>
+              <span className="text-sm font-medium text-muted">Option</span>
               <div className="mt-2 flex flex-wrap gap-2">
-                {product.variants
-                  .filter((v) => v.inStock !== false)
-                  .map((v) => (
+                {variantChoices.map((v) => (
                     <button
                       key={v.id}
                       onClick={() => setVariantId(v.id)}
                       className={`rounded-full border px-4 py-1.5 text-sm transition-colors ${
                         variantId === v.id
-                          ? "border-clay bg-clay/10 text-clay-deep"
-                          : "border-ink/15 text-ink/60 hover:border-ink/30"
+                          ? "border-clay bg-clay text-white"
+                          : "border-line text-muted hover:border-clay/40"
                       }`}
                     >
                       {v.label}
-                      <span className="ml-1 text-ink/40">· {formatINR(v.price.amount)}</span>
+                      <span className={`ml-1 ${variantId === v.id ? "text-white/80" : "text-muted"}`}>
+                        · {formatINR(v.price.amount)}
+                      </span>
                     </button>
                   ))}
               </div>
@@ -192,14 +265,14 @@ export default function ProductDetail() {
 
           {product.finishes && product.finishes.length > 0 && !product.variants?.length && (
             <div className="mt-6">
-              <span className="text-sm font-medium text-ink/70">Finish</span>
+              <span className="text-sm font-medium text-muted">Finish</span>
               <div className="mt-2 flex flex-wrap gap-2">
                 {product.finishes.map((f) => (
                   <button
                     key={f}
                     onClick={() => setFinish(f)}
                     className={`rounded-full border px-4 py-1.5 text-sm transition-colors ${
-                      finish === f ? "border-clay bg-clay/10 text-clay-deep" : "border-ink/15 text-ink/60 hover:border-ink/30"
+                      finish === f ? "border-clay bg-clay text-white" : "border-line text-muted hover:border-clay/40"
                     }`}
                   >
                     {f}
@@ -211,14 +284,14 @@ export default function ProductDetail() {
 
           {product.colors && product.colors.length > 0 && (
             <div className="mt-4">
-              <span className="text-sm font-medium text-ink/70">Color</span>
+              <span className="text-sm font-medium text-muted">Color</span>
               <div className="mt-2 flex flex-wrap gap-2">
                 {product.colors.map((c) => (
                   <button
                     key={c}
                     onClick={() => setColor(c)}
                     className={`rounded-full border px-4 py-1.5 text-sm transition-colors ${
-                      color === c ? "border-clay bg-clay/10 text-clay-deep" : "border-ink/15 text-ink/60 hover:border-ink/30"
+                      color === c ? "border-clay bg-clay text-white" : "border-line text-muted hover:border-clay/40"
                     }`}
                   >
                     {c}
@@ -228,37 +301,108 @@ export default function ProductDetail() {
             </div>
           )}
 
+          {fields.length > 0 && (
+            <div id="customize" className="mt-6 space-y-3 rounded-2xl border border-line p-4">
+              <p className="text-sm font-medium text-ink">Make it yours</p>
+              {fields.map((f) => {
+                const label = `${f.label}${f.required ? " *" : " (optional)"}`;
+                const value = custom[f.label] || "";
+                const set = (v: string) => setCustom((c) => ({ ...c, [f.label]: v }));
+                if (f.type === "choice") {
+                  return (
+                    <Select key={f.label} label={label} value={value} onChange={(e) => set(e.target.value)}>
+                      <option value="">Choose…</option>
+                      {(f.options || []).map((o) => (
+                        <option key={o} value={o}>
+                          {o}
+                        </option>
+                      ))}
+                    </Select>
+                  );
+                }
+                if (f.type === "long") {
+                  return (
+                    <Textarea
+                      key={f.label}
+                      label={label}
+                      rows={2}
+                      maxLength={MAX_LEN.long}
+                      value={value}
+                      onChange={(e) => set(e.target.value)}
+                      placeholder="Anything we should know: colours, a message, a deadline…"
+                    />
+                  );
+                }
+                return (
+                  <Input
+                    key={f.label}
+                    label={label}
+                    type={f.type === "link" ? "url" : "text"}
+                    inputMode={f.type === "link" ? "url" : undefined}
+                    maxLength={MAX_LEN[f.type]}
+                    value={value}
+                    onChange={(e) => set(e.target.value)}
+                    placeholder={f.type === "link" ? "https://" : undefined}
+                  />
+                );
+              })}
+              {customError ? <p className="text-sm text-red-600" role="alert">{customError}</p> : null}
+            </div>
+          )}
+
           <div className="mt-8 hidden items-center gap-3 md:flex">
-            <div className="flex items-center rounded-full border border-ink/15">
-              <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="px-4 py-2.5 text-ink/60 hover:text-ink">−</button>
-              <span className="w-8 text-center font-semibold">{qty}</span>
-              <button onClick={() => setQty((q) => q + 1)} className="px-4 py-2.5 text-ink/60 hover:text-ink">+</button>
+            <div className="flex items-center rounded-full border border-line">
+              <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="px-4 py-2.5 text-muted hover:text-ink">−</button>
+              <span className="w-8 text-center font-semibold text-ink">{qty}</span>
+              <button onClick={() => setQty((q) => q + 1)} className="px-4 py-2.5 text-muted hover:text-ink">+</button>
             </div>
             <Button onClick={onAdd} size="lg" className="flex-1">
               Add to cart · {formatINR(unitPrice * qty)}
             </Button>
           </div>
 
-          <div className="mt-6 grid grid-cols-3 gap-3 text-center text-xs text-ink/60">
-            <div className="rounded-xl bg-ink/5 px-2 py-3">
-              <p className="font-semibold text-ink">{product.material || "PLA"}</p>
-              <p>Material</p>
-            </div>
-            <div className="rounded-xl bg-ink/5 px-2 py-3">
+          <div className="mt-6">
+            <h2 className="text-sm font-medium text-ink">Specifications</h2>
+            <dl className="mt-2 divide-y divide-line rounded-2xl border border-line text-sm">
+              {specs.map((s) => (
+                <div key={s.label} className="grid grid-cols-[minmax(7rem,35%)_1fr] gap-3 px-4 py-2.5">
+                  <dt className="text-muted">{s.label}</dt>
+                  <dd className="text-ink">{s.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <div className="mt-6 grid grid-cols-2 gap-3 text-center text-xs text-muted">
+            <div className="rounded-xl border border-line bg-ink/5 px-2 py-3">
               <p className="font-semibold text-ink">Made to order</p>
-              <p>Print on demand</p>
+              <p>Printed after you order</p>
             </div>
-            <div className="rounded-xl bg-ink/5 px-2 py-3">
-              <p className="font-semibold text-ink">Free over ₹1.5k</p>
-              <p>Shipping</p>
+            <div className="rounded-xl border border-line bg-ink/5 px-2 py-3">
+              <p className="font-semibold text-ink">Free over ₹1,500</p>
+              <p>Shipping across India</p>
             </div>
           </div>
 
-          <p className="mt-6 text-sm text-ink/50">
+          <ul className="mt-6 space-y-2 rounded-2xl border border-line bg-ink/5 px-4 py-4 text-sm text-muted">
+            <li>Cash on delivery across India.</li>
+            <li>Shipping ₹99 · free when your order is ₹1,500 or more.</li>
+            <li>Custom changes are quoted first — nothing prints until you approve.</li>
+          </ul>
+
+          <p className="mt-6 text-sm text-muted">
             Want a custom version?{" "}
             <Link to="/pyot" className="font-semibold text-clay hover:underline">
-              Print your own toy →
+              Start a custom order →
             </Link>
+            {waCustom ? (
+              <>
+                {" · "}
+                <a href={waCustom} target="_blank" rel="noreferrer" className="font-semibold text-clay hover:underline">
+                  WhatsApp us
+                </a>
+              </>
+            ) : null}
           </p>
         </div>
       </div>
@@ -271,12 +415,12 @@ export default function ProductDetail() {
       />
 
       {/* Mobile sticky add-to-cart */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-cream/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-cream/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden">
         <div className="mx-auto flex max-w-lg items-center gap-3">
-          <div className="flex items-center rounded-full border border-ink/15">
-            <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="px-3 py-2 text-ink/60">−</button>
-            <span className="w-6 text-center text-sm font-semibold">{qty}</span>
-            <button onClick={() => setQty((q) => q + 1)} className="px-3 py-2 text-ink/60">+</button>
+          <div className="flex items-center rounded-full border border-line">
+            <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="px-3 py-2 text-muted">−</button>
+            <span className="w-6 text-center text-sm font-semibold text-ink">{qty}</span>
+            <button onClick={() => setQty((q) => q + 1)} className="px-3 py-2 text-muted">+</button>
           </div>
           <Button onClick={onAdd} size="lg" className="min-h-[48px] flex-1">
             Add · {formatINR(unitPrice * qty)}
@@ -287,9 +431,9 @@ export default function ProductDetail() {
       <div className="h-24 md:hidden" />
 
       {related.length > 0 && (
-        <div className="mx-auto mt-20 max-w-7xl px-5 md:px-8">
-          <h2 className="mb-6 font-display text-2xl font-bold text-ink">You might also like</h2>
-          <div className="grid grid-cols-2 gap-x-5 gap-y-8 md:grid-cols-4">
+        <div className="mx-auto mt-16 max-w-7xl px-4 sm:mt-20 sm:px-5 md:px-8">
+          <h2 className="mb-6 font-display text-2xl font-semibold tracking-[-0.04em] text-ink sm:text-3xl">More in this category</h2>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 md:grid-cols-4">
             {related.map((p) => (
               <ProductCard key={p.slug} product={p} />
             ))}

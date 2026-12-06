@@ -7,10 +7,20 @@ const STEP: Record<string, "placed" | "confirmed" | "printing" | "shipped" | "de
   pending: "placed",
   confirmed: "confirmed",
   printing: "printing",
+  "post-process": "printing",
   shipped: "shipped",
   delivered: "delivered",
   cancelled: "cancelled",
 };
+
+function phoneKey(value: unknown): string {
+  const digits = String(value ?? "").replace(/\D/g, "");
+  return digits.slice(-10);
+}
+
+function looksLikeEmail(value: string): boolean {
+  return value.includes("@");
+}
 
 export default withApi(async (req: VercelRequest, res: VercelResponse) => {
   if (req.method !== "GET" && req.method !== "POST") {
@@ -19,7 +29,7 @@ export default withApi(async (req: VercelRequest, res: VercelResponse) => {
 
   const body =
     req.method === "POST"
-      ? readBody<{ order?: string; orderNumber?: string; email?: string }>(req)
+      ? readBody<{ order?: string; orderNumber?: string; email?: string; phone?: string; contact?: string }>(req)
       : {};
 
   const orderNumber = String(
@@ -27,17 +37,38 @@ export default withApi(async (req: VercelRequest, res: VercelResponse) => {
   )
     .toUpperCase()
     .replace(/\s+/g, "");
-  const email = String(req.query.email || body.email || "")
-    .trim()
-    .toLowerCase();
-  if (!orderNumber || !email) throw new Error("Order number and email are required");
+
+  const contactRaw = String(
+    req.query.contact || body.contact || req.query.email || body.email || req.query.phone || body.phone || ""
+  ).trim();
+
+  if (!orderNumber || !contactRaw) {
+    throw new Error("Order number and contact (email or phone) are required");
+  }
 
   const sb = getSupabase();
   const { data, error } = await sb.from("orders").select("*").eq("order_number", orderNumber).maybeSingle();
   throwIf(error);
-  if (!data) throw new Error("Order not found");
-  const order = mapOrder(data);
-  if ((order.customer.email || "").toLowerCase() !== email) throw new Error("Order not found");
+
+  const notFound = () => {
+    throw new Error("Order not found. Check the order number and the email or phone from checkout.");
+  };
+
+  if (!data) notFound();
+  const order = mapOrder(data!);
+
+  let matched = false;
+  if (looksLikeEmail(contactRaw)) {
+    matched = (order.customer.email || "").toLowerCase() === contactRaw.toLowerCase();
+  } else {
+    const phone = phoneKey(contactRaw);
+    if (phone.length !== 10) {
+      throw new Error("Enter the email or 10-digit phone used at checkout");
+    }
+    matched = phoneKey(order.customer.phone) === phone;
+  }
+
+  if (!matched) notFound();
 
   res.status(200).json({
     order: {

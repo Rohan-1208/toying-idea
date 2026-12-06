@@ -1,3 +1,4 @@
+import type { CustomizationField, ProductSpec } from "./product-details";
 export interface ProductVariant {
   id: string;
   label: string;
@@ -34,6 +35,8 @@ export interface Product {
   colors?: string[];
   variants?: ProductVariant[];
   pricingMode?: ProductPricingMode;
+  specs?: ProductSpec[];
+  customizations?: CustomizationField[];
   stock?: number;
   lowStockThreshold?: number;
   inStock?: boolean;
@@ -61,6 +64,7 @@ export type OrderStatus =
   | "pending"
   | "confirmed"
   | "printing"
+  | "post-process"
   | "shipped"
   | "delivered"
   | "cancelled";
@@ -117,7 +121,7 @@ export interface Order {
 }
 
 /** Public tracking payload from /api/track */
-export interface ShopifyTrackedOrder {
+export interface TrackedOrder {
   orderNumber: string;
   email: string;
   financialStatus: string;
@@ -195,6 +199,7 @@ export interface Review {
   rating: number;
   title?: string;
   body: string;
+  images?: string[];
   status?: "pending" | "approved" | "rejected";
   verifiedPurchase?: boolean;
   createdAt?: string;

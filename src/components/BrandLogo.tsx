@@ -11,11 +11,13 @@ export function BrandLogo({
   showWordmark = true,
   to = "/",
   className = "",
+  wordmarkClassName = "",
 }: {
   size?: keyof typeof SIZES;
   showWordmark?: boolean;
   to?: string | false;
   className?: string;
+  wordmarkClassName?: string;
 }) {
   const { img, text } = SIZES[size];
   const inner = (
@@ -29,8 +31,10 @@ export function BrandLogo({
         style={{ height: img, width: "auto" }}
       />
       {showWordmark && (
-        <span className={`font-display font-bold tracking-tightish text-ink ${text}`}>
-          TOYING<span className="text-clay"> IDEA</span>
+        <span
+          className={`whitespace-nowrap font-display font-semibold tracking-tightish ${text} ${wordmarkClassName || "text-ink"}`}
+        >
+          TOYING IDEA
         </span>
       )}
     </>
@@ -38,11 +42,11 @@ export function BrandLogo({
 
   if (to !== false) {
     return (
-      <Link to={to || "/"} className={`flex items-center gap-2.5 ${className}`}>
+      <Link to={to || "/"} className={`flex min-w-0 items-center gap-2 sm:gap-2.5 ${className}`}>
         {inner}
       </Link>
     );
   }
 
-  return <div className={`flex items-center gap-2.5 ${className}`}>{inner}</div>;
+  return <div className={`flex min-w-0 items-center gap-2 sm:gap-2.5 ${className}`}>{inner}</div>;
 }
