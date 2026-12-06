@@ -42,6 +42,24 @@ const SLUG_COLLECTION: Record<string, string> = {
   "2026-party-glasses": "festive-seasonal",
   "porsche-keychain": "keychains-charms",
   "layered-skulls": "home-decor",
+  // Not keyrings: accessories and quirky gifts.
+  "lighter-collection": "custom-personal",
+  "pet-batman-mask": "custom-personal",
+  "skull-hair-stick": "custom-personal",
+  // Figures that were filed under home & desk.
+  "angry-baby-chicken": "character-figures",
+  "psyduck-figure": "character-figures",
+  "rebel-mini-figure": "character-figures",
+  "stitch-figure": "character-figures",
+  "galactic-buddy": "character-figures",
+  "coffee-cup-buddy": "character-figures",
+  // Decor pieces and desk toys that were filed under figurines.
+  "balance-freedom-sculpture": "home-decor",
+  "floating-form-sculpt": "home-decor",
+  "twist-maze-puzzle": "home-decor",
+  "fidget-cubes": "home-decor",
+  // Car culture belongs with motorsport.
+  "garage-key-holder": "f1-motorsport",
 };
 
 const RULES: Array<{ id: string; re: RegExp }> = [

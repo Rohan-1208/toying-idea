@@ -2,13 +2,12 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import type { Product, Review } from "../lib/types";
-import { MOCK_REVIEWS } from "../lib/mock-reviews";
 import { filesToReviewDataUrls } from "../lib/review-images";
 import { StarRating, StarRatingInput } from "./StarRating";
 import { Button, Input, Textarea } from "./ui";
 
 export function HomeReviews({ products }: { products: Product[] }) {
-  const [items, setItems] = useState<Review[]>(MOCK_REVIEWS);
+  const [items, setItems] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [openForm, setOpenForm] = useState(false);
   const [authorName, setAuthorName] = useState("");
@@ -28,10 +27,10 @@ export function HomeReviews({ products }: { products: Product[] }) {
       .then((res) => {
         if (!active) return;
         const live = res.items || [];
-        setItems(live.length ? live : MOCK_REVIEWS);
+        setItems(live);
       })
       .catch(() => {
-        if (active) setItems(MOCK_REVIEWS);
+        if (active) setItems([]);
       })
       .finally(() => active && setLoading(false));
     return () => {
@@ -90,8 +89,7 @@ export function HomeReviews({ products }: { products: Product[] }) {
       <div className="mx-auto max-w-7xl px-4 sm:px-5 md:px-8">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-teal-deep">Reviews</p>
-            <h2 className="mt-3 font-card text-[2rem] font-semibold tracking-[-0.05em] text-ink sm:text-4xl">
+            <h2 className="font-card text-[2rem] font-semibold tracking-[-0.03em] text-ink sm:text-4xl">
               From people who ordered.
             </h2>
             <p className="mt-2 max-w-lg text-sm leading-relaxed text-muted">

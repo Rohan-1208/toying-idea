@@ -137,7 +137,6 @@ export default function Checkout() {
   return (
     <div className="pb-28 md:pb-16">
       <PageHeader
-        eyebrow="Checkout"
         title="Cash on delivery"
         subtitle="Pay when your print arrives. Shipping ₹99 · free over ₹1,500. You’ll get an email with your order number."
       />

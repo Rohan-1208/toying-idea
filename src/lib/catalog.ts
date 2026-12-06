@@ -2,7 +2,7 @@ import { api } from "./api";
 import { normalizeCatalog } from "./product-normalize";
 import type { Product } from "./types";
 
-const STORAGE_KEY = "ti_catalog_v4";
+const STORAGE_KEY = "ti_catalog_v5";
 const TTL_MS = 15 * 60 * 1000;
 const STALE_MS = 60 * 60 * 1000;
 
@@ -37,7 +37,7 @@ function writeSession(snap: CatalogSnapshot) {
 }
 
 async function fetchCatalog(): Promise<CatalogSnapshot> {
-  const res = await api.products.list({ limit: "100" });
+  const res = await api.products.list({ limit: "500" });
   const items = normalizeCatalog(res.items || []);
   const snap: CatalogSnapshot = {
     at: Date.now(),
@@ -72,6 +72,12 @@ export async function loadCatalog(opts?: { force?: boolean }): Promise<CatalogSn
     inflight = null;
   });
   return inflight;
+}
+
+/** The catalog's copy of a product, if it is already cached, so a product page can render at once. */
+export function peekProduct(slug: string): Product | null {
+  const snap = memory || readSession();
+  return snap?.items.find((p) => p.slug === slug) || null;
 }
 
 /** Kick off catalog fetch early (nav / app boot) without blocking render. */

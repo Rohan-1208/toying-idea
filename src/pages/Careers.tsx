@@ -24,7 +24,6 @@ export default function Careers() {
   return (
     <div className="pb-20">
       <PageHeader
-        eyebrow="Careers"
         title="Build toys people keep."
         subtitle="We're a small team making premium 3D printed collectibles. If you care about craft, detail, and shipping real objects — we'd like to hear from you."
       />

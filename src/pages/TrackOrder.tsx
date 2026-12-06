@@ -77,7 +77,6 @@ export default function TrackOrder() {
   return (
     <div className="pb-20">
       <PageHeader
-        eyebrow="Support"
         title="Track your order"
         subtitle="Order number plus the email or phone you used at checkout."
       />

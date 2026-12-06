@@ -21,7 +21,7 @@ export default function Cart() {
 
   return (
     <div className="pb-16">
-      <PageHeader eyebrow="Cart" title="Your cart" />
+      <PageHeader title="Your cart" />
       <div className="mx-auto mt-6 grid max-w-7xl gap-10 px-5 md:grid-cols-[1.7fr_1fr] md:px-8">
         <div className="divide-y divide-line">
           {lines.map((l) => (

@@ -13,11 +13,8 @@ export type CatalogCategory = {
   q?: string;
   /** Static page instead of a product grid (custom orders). */
   page?: string;
-  /** Optional designed cover for home / collections cards. */
-  cover?: string;
-  well: string;
-  accent: string;
-  hero: string;
+  /** Photo-only cover (4:3); labels and prices are drawn live on top. */
+  cover: string;
 };
 
 /**
@@ -27,85 +24,67 @@ export type CatalogCategory = {
 export const CATALOG_CATEGORIES: CatalogCategory[] = [
   {
     id: "character-figures",
+    cover: "/categories/cover-character-figures.jpg",
     label: "Figurines",
     short: "Heroes, small enough to keep.",
     description: "Character pieces and shelf companions — printed to order.",
     href: "/collections/character-figures",
     collection: "character-figures",
-    well: "bg-gold",
-    accent: "text-clay-deep",
-    hero: "bg-[#fff4ea]",
   },
   {
     id: "f1-motorsport",
+    cover: "/categories/cover-f1-motorsport.jpg",
     label: "F1 & motorsport",
     short: "From the track to the table.",
     description: "Racing-inspired desk pieces, logos, and track maps.",
     href: "/collections/f1-motorsport",
     collection: "f1-motorsport",
     q: "f1",
-    well: "bg-teal-light",
-    accent: "text-teal-deep",
-    hero: "bg-[#e7f8fb]",
   },
   {
     id: "keychains-charms",
+    cover: "/categories/cover-keychains-charms.jpg",
     label: "Keyrings",
     short: "Letters, charms, and clips.",
     description: "Pocket-sized pieces for keys, bags, and everyday carry.",
     href: "/collections/keychains-charms",
     collection: "keychains-charms",
-    cover: "/categories/keyrings.jpg",
-    well: "bg-clay-light",
-    accent: "text-clay-deep",
-    hero: "bg-[#fff0e8]",
   },
   {
     id: "pyot",
+    cover: "/categories/cover-pyot.jpg",
     label: "Paint-your-own",
     short: "Same figure. Your colours.",
     description: "Bring a model or idea — we quote it before anything is printed.",
     href: "/pyot",
     page: "/pyot",
-    well: "bg-gold-light",
-    accent: "text-clay-deep",
-    hero: "bg-[#fff8dc]",
   },
   {
     id: "home-decor",
+    cover: "/categories/cover-home-decor.jpg",
     label: "Home & desk",
     short: "For the shelf and the desk.",
     description: "Lamps, planters, organisers, and objects for a room.",
     href: "/collections/home-decor",
     collection: "home-decor",
-    cover: "/categories/home-desk.jpg",
-    well: "bg-teal",
-    accent: "text-teal-deep",
-    hero: "bg-[#e7f8fb]",
   },
   {
     id: "festive-seasonal",
+    cover: "/categories/cover-festive-seasonal.jpg",
     label: "Festive",
     short: "For the season you are in.",
     description: "Seasonal pieces and festival gifts, printed when you order.",
     href: "/collections/festive-seasonal",
     collection: "festive-seasonal",
-    cover: "/categories/festive.jpg",
-    well: "bg-[#ffe0c2]",
-    accent: "text-clay-deep",
-    hero: "bg-[#fff0e8]",
   },
   {
     id: "custom-personal",
+    cover: "/categories/cover-custom-personal.jpg",
     label: "Gifts",
-    short: "Made with a name on it.",
-    description: "Personalised pieces built around a person, not a shelf.",
+    short: "Personal, practical, a little cheeky.",
+    description: "Personalised pieces, accessories and quirky gifts for the people you know.",
     href: "/collections/custom-personal",
     collection: "custom-personal",
-    cover: "/categories/gifts.jpg",
-    well: "bg-clay",
-    accent: "text-clay-deep",
-    hero: "bg-[#fff4ea]",
   },
 ];
 
@@ -180,6 +159,10 @@ export function startingPrice(products: Product[], cat: CatalogCategory): number
   const prices = products.filter((p) => productMatchesCategory(p, cat)).map((p) => p.price).filter((n) => n > 0);
   if (!prices.length) return null;
   return Math.min(...prices);
+}
+
+export function categoryCount(products: Product[], cat: CatalogCategory): number {
+  return products.filter((p) => productMatchesCategory(p, cat)).length;
 }
 
 export function productHasPhoto(product: Product): boolean {

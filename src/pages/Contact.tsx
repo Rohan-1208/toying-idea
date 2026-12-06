@@ -40,7 +40,6 @@ export default function Contact() {
   return (
     <div className="pb-20">
       <PageHeader
-        eyebrow="Contact"
         title="Say hello"
         subtitle="Orders, custom prints, wholesale, or press — drop a note and we'll get back to you."
       />

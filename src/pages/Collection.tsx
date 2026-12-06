@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import type { Product } from "../lib/types";
 import { filterCatalog, loadCatalog } from "../lib/catalog";
-import { ProductCard } from "../components/ProductCard";
-import { Spinner, Button } from "../components/ui";
+import { ProductCard, ProductGridSkeleton } from "../components/ProductCard";
+import { Button } from "../components/ui";
 import { CATALOG_CATEGORIES, getCategory, listQueryForCategory, productMatchesCategory } from "../lib/categories";
 import { formatINR } from "../lib/format";
 
@@ -68,30 +68,26 @@ export default function Collection() {
 
   return (
     <div className="pb-16">
-      <section className={`border-b border-line ${cat.hero}`}>
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-5 md:px-8 md:py-16">
-          <nav className="text-sm text-muted">
-            <Link to="/shop" className="hover:text-clay">
-              Shop
-            </Link>
-            <span className="px-2">/</span>
-            <span className="text-ink">{cat.label}</span>
-          </nav>
-          <p className={`mt-5 text-[11px] font-bold uppercase tracking-[0.2em] ${cat.accent}`}>Category</p>
-          <h1 className="mt-3 max-w-3xl font-card text-[2.25rem] font-semibold leading-[0.95] tracking-[-0.05em] text-ink sm:text-4xl md:text-6xl">
-            {cat.label}
-          </h1>
-          <p className="mt-4 max-w-xl text-base leading-relaxed text-muted md:text-lg">{cat.description}</p>
-          <div className="mt-6 flex flex-wrap items-center gap-4 text-sm text-muted">
-            <span>{loading ? "…" : `${sorted.length} pieces`}</span>
-            {from != null && (
-              <>
-                <span className="text-clay" aria-hidden>
-                  ✳
-                </span>
-                <span>From {formatINR(from)}</span>
-              </>
-            )}
+      <section className="border-b border-line bg-wash-mix">
+        <div className="mx-auto grid max-w-7xl items-center gap-6 px-4 py-8 sm:px-5 md:grid-cols-[1.1fr_1fr] md:gap-10 md:px-8 md:py-12">
+          <div>
+            <nav className="text-sm text-muted">
+              <Link to="/shop" className="hover:text-clay">
+                Shop
+              </Link>
+              <span className="px-2">/</span>
+              <span className="text-ink">{cat.label}</span>
+            </nav>
+            <h1 className="mt-4 max-w-3xl font-card text-[2.5rem] font-semibold leading-[0.95] tracking-[-0.03em] text-ink sm:text-5xl md:text-6xl">
+              {cat.label}
+            </h1>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-muted md:text-lg">{cat.description}</p>
+            <p className="mt-5 text-sm font-medium tabular-nums text-ink">
+              {loading ? "Loading pieces…" : `${sorted.length} pieces${from != null ? ` · from ${formatINR(from)}` : ""}`}
+            </p>
+          </div>
+          <div className="aspect-[16/9] overflow-hidden rounded-2xl shadow-[0_18px_40px_-18px_rgba(32,33,36,0.35)] md:aspect-[4/3]">
+            <img src={cat.cover} alt="" width={960} height={720} decoding="async" fetchPriority="high" className="h-full w-full object-cover" />
           </div>
         </div>
       </section>
@@ -130,9 +126,7 @@ export default function Collection() {
         </div>
 
         {loading ? (
-          <div className="flex justify-center py-24">
-            <Spinner className="h-6 w-6" />
-          </div>
+          <ProductGridSkeleton />
         ) : error ? (
           <p className="py-24 text-center text-clay-deep">{error}</p>
         ) : sorted.length === 0 ? (

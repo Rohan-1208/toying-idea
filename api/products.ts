@@ -103,6 +103,7 @@ export default withApi(async (req: VercelRequest, res: VercelResponse) => {
           "finishes",
           "colors",
           "variants",
+          "customizations",
           "pricing_mode",
           "stock",
           "in_stock",
@@ -121,9 +122,12 @@ export default withApi(async (req: VercelRequest, res: VercelResponse) => {
     if (tag) query = query.contains("tags", [tag]);
     if (badge) query = query.contains("badges", [badge]);
     if (featured === "1" || featured === "true") query = query.eq("featured", true);
-    if (q?.trim()) query = query.or(`name.ilike.%${q.trim()}%,tagline.ilike.%${q.trim()}%,description.ilike.%${q.trim()}%`);
+    // Strip PostgREST filter syntax so search text cannot add filters of its own.
+    const term = (q || "").replace(/[,()*%\\:"]/g, " ").trim();
+    if (term) query = query.or(`name.ilike.%${term}%,tagline.ilike.%${term}%,description.ilike.%${term}%`);
 
-    const lim = Math.min(parseInt(limit, 10) || 48, 100);
+    // ponytail: the storefront loads the whole catalog in one call; paginate if it grows past 500.
+    const lim = Math.min(parseInt(limit, 10) || 48, 500);
     const page = Math.max(parseInt((req.query.page as string) || "1", 10) || 1, 1);
     const from = (page - 1) * lim;
     const to = from + lim - 1;

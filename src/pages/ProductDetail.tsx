@@ -2,19 +2,19 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import type { Product } from "../lib/types";
-import { loadCatalog } from "../lib/catalog";
+import { loadCatalog, peekProduct } from "../lib/catalog";
 import { normalizeProduct } from "../lib/product-normalize";
 import { ProductGallery } from "../components/ProductGallery";
 import { ProductReviews } from "../components/ProductReviews";
 import { StarRating } from "../components/StarRating";
-import { Badge, Button, Input, Select, Spinner, Textarea } from "../components/ui";
+import { Badge, Button, Input, Select, Textarea } from "../components/ui";
 import { customizationFields, MAX_LEN, productSpecs } from "../lib/product-details";
 import { ProductCard } from "../components/ProductCard";
-import { categoryLabelForProduct } from "../lib/categories";
+import { categoryLabelForProduct, getCategory, productCategoryId } from "../lib/categories";
 import { formatINR } from "../lib/format";
 import { resolveProductImage, resolveProductPrice, resolveVariant, isBundleProduct, bundleIncludes } from "../lib/cart";
 import { useCart } from "../context/CartContext";
-import { whatsappHref } from "../lib/site";
+import { SITE, whatsappHref } from "../lib/site";
 
 export default function ProductDetail() {
   const { slug = "" } = useParams();
@@ -31,44 +31,43 @@ export default function ProductDetail() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    const show = (p: Product) => {
+      setProduct(p);
+      const variant = resolveVariant(p, "");
+      setVariantId((cur) => (p.variants?.some((v) => v.id === cur) ? cur : variant?.id || ""));
+      setFinish((cur) => cur || p.finishes?.[0] || variant?.finish || "");
+      setColor((cur) => cur || p.colors?.[0] || "");
+      setLoading(false);
+    };
     setQty(1);
     setCustom({});
     setCustomError("");
+    setVariantId("");
+    setFinish("");
+    setColor("");
+    setRelated([]);
+    // Render the cached card data at once; the full row (description, specs) replaces it when it lands.
+    const cached = peekProduct(slug);
+    if (cached) show(cached);
+    else {
+      setProduct(null);
+      setLoading(true);
+    }
     api.products
       .get(slug)
       .then((res) => {
         if (!active) return;
         const p = normalizeProduct(res.product);
-        setProduct(p);
-        const variant = p ? resolveVariant(p, "") : undefined;
-        setVariantId(variant?.id || "");
-        setFinish(p?.finishes?.[0] || variant?.finish || "");
-        setColor(p?.colors?.[0] || "");
-        setLoading(false);
-        if (p) {
-          const cat = (p.categories?.[0] || p.category || "").toLowerCase();
-          loadCatalog()
-            .then((r) => {
-              if (!active) return;
-              setRelated(
-                r.items
-                  .filter((item) => {
-                    if (item.slug === slug) return false;
-                    if (!cat) return true;
-                    return (
-                      (item.category || "").toLowerCase() === cat ||
-                      (item.categories || []).some((c) => c.toLowerCase() === cat)
-                    );
-                  })
-                  .slice(0, 4)
-              );
-            })
-            .catch(() => {});
-        }
+        show(p);
+        loadCatalog()
+          .then((r) => {
+            if (!active) return;
+            setRelated(r.items.filter((item) => item.slug !== slug && item.collectionName === p.collectionName).slice(0, 4));
+          })
+          .catch(() => {});
       })
       .catch(() => {
-        if (!active) return;
+        if (!active || cached) return;
         setProduct(null);
         setLoading(false);
       });
@@ -92,8 +91,15 @@ export default function ProductDetail() {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-40">
-        <Spinner className="h-6 w-6" />
+      <div className="mx-auto mt-14 grid max-w-7xl animate-pulse gap-8 px-4 sm:px-5 md:grid-cols-2 md:gap-10 md:px-8" aria-busy="true" aria-label="Loading product">
+        <div className="aspect-square rounded-3xl bg-ink/[0.07]" />
+        <div className="space-y-4 md:py-2">
+          <div className="h-10 w-3/4 rounded-xl bg-ink/[0.07]" />
+          <div className="h-4 w-1/3 rounded-full bg-ink/[0.07]" />
+          <div className="h-8 w-24 rounded-xl bg-ink/[0.07]" />
+          <div className="h-24 rounded-2xl bg-ink/[0.07]" />
+          <div className="h-12 rounded-full bg-ink/[0.07]" />
+        </div>
       </div>
     );
   }
@@ -113,6 +119,7 @@ export default function ProductDetail() {
 
   const variantChoices = (product.variants || []).filter((v) => v.inStock !== false);
   const fields = customizationFields(product);
+  const collection = getCategory(productCategoryId(product));
   const specs = productSpecs(product);
 
   const onAdd = () => {
@@ -157,8 +164,14 @@ export default function ProductDetail() {
       <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-5 md:px-8">
         <nav className="truncate text-sm text-muted">
           <Link to="/shop" className="hover:text-clay">Shop</Link>
+          {collection ? (
+            <>
+              <span className="px-2">/</span>
+              <Link to={collection.href} className="hover:text-clay">{collection.label}</Link>
+            </>
+          ) : null}
           <span className="px-2">/</span>
-          <span className="text-muted">{product.name}</span>
+          <span className="text-ink">{product.name}</span>
         </nav>
       </div>
 
@@ -374,21 +387,18 @@ export default function ProductDetail() {
             </dl>
           </div>
 
-          <div className="mt-6 grid grid-cols-2 gap-3 text-center text-xs text-muted">
-            <div className="rounded-xl border border-line bg-ink/5 px-2 py-3">
-              <p className="font-semibold text-ink">Made to order</p>
-              <p>Printed after you order</p>
-            </div>
-            <div className="rounded-xl border border-line bg-ink/5 px-2 py-3">
-              <p className="font-semibold text-ink">Free over ₹1,500</p>
-              <p>Shipping across India</p>
-            </div>
-          </div>
-
-          <ul className="mt-6 space-y-2 rounded-2xl border border-line bg-ink/5 px-4 py-4 text-sm text-muted">
-            <li>Cash on delivery across India.</li>
-            <li>Shipping ₹99 · free when your order is ₹1,500 or more.</li>
-            <li>Custom changes are quoted first — nothing prints until you approve.</li>
+          <ul className="mt-6 divide-y divide-line rounded-2xl bg-ink/5 text-sm">
+            {[
+              ["Made to order", "Printed for you after you order."],
+              ["Cash on delivery", "Pay the courier when it arrives, anywhere in India."],
+              ["Shipping", `₹${SITE.shippingFee}, free when your order is ₹${SITE.freeShippingAt.toLocaleString("en-IN")} or more.`],
+              ["Custom changes", "Quoted first. Nothing prints until you approve."],
+            ].map(([title, text]) => (
+              <li key={title} className="grid grid-cols-[minmax(7rem,35%)_1fr] gap-3 px-4 py-2.5">
+                <span className="font-medium text-ink">{title}</span>
+                <span className="text-muted">{text}</span>
+              </li>
+            ))}
           </ul>
 
           <p className="mt-6 text-sm text-muted">

@@ -67,6 +67,16 @@ html.dark {
   outline-offset: 3px;
 }
 
+::selection {
+  background: #ffd52e;
+  color: #1f1a17;
+}
+
+input,
+textarea {
+  caret-color: var(--clay);
+}
+
 html,
 body,
 #root {

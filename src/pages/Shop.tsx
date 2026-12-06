@@ -2,9 +2,17 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import type { Product } from "../lib/types";
 import { filterCatalog, loadCatalog } from "../lib/catalog";
-import { ProductCard } from "../components/ProductCard";
-import { Spinner } from "../components/ui";
-import { CATALOG_CATEGORIES, getCategory, resolveCategoryId, SHOP_FILTERS } from "../lib/categories";
+import { ProductCard, ProductGridSkeleton } from "../components/ProductCard";
+import { CategoryTile } from "../components/CategoryTile";
+import {
+  CATALOG_CATEGORIES,
+  getCategory,
+  resolveCategoryId,
+  SHOP_FILTERS,
+  startingPrice,
+} from "../lib/categories";
+
+const PAGE = 24;
 
 const SORTS = [
   { id: "-createdAt", label: "Newest" },
@@ -15,7 +23,8 @@ const SORTS = [
 
 export default function Shop() {
   const [params, setParams] = useSearchParams();
-  const [items, setItems] = useState<Product[]>([]);
+  const [all, setAll] = useState<Product[]>([]);
+  const [shown, setShown] = useState(PAGE);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState(params.get("q") || "");
@@ -42,7 +51,7 @@ export default function Shop() {
     setError("");
     loadCatalog()
       .then((res) => {
-        if (active) setItems(filterCatalog(res.items, { q: q || undefined }));
+        if (active) setAll(res.items);
       })
       .catch((e) => {
         if (active) setError(e instanceof Error ? e.message : "Could not load products");
@@ -51,7 +60,11 @@ export default function Shop() {
     return () => {
       active = false;
     };
-  }, [q, shouldRedirect]);
+  }, [shouldRedirect]);
+
+  // Filter locally as the visitor types; the catalog is already in memory.
+  const items = useMemo(() => filterCatalog(all, { q: q || undefined }), [all, q]);
+  useEffect(() => setShown(PAGE), [q, sort]);
 
   const sorted = useMemo(() => {
     const arr = [...items];
@@ -95,11 +108,7 @@ export default function Shop() {
           aria-hidden
         />
         <div className="relative mx-auto max-w-7xl px-4 pb-8 pt-10 sm:px-5 sm:pb-10 sm:pt-12 md:px-8 md:pb-12 md:pt-14">
-          <p className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.2em] text-clay">
-            Shop
-            <span className="h-0.5 w-10 bg-clay" aria-hidden />
-          </p>
-          <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
+          <div className="flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-2xl">
               <h1 className="font-card text-[2.5rem] font-semibold leading-[0.95] tracking-[0.02em] text-ink sm:text-5xl md:text-6xl">
                 {q ? (
@@ -117,15 +126,9 @@ export default function Shop() {
                   ? "Loading pieces from the shelf…"
                   : q
                     ? `${sorted.length} match${sorted.length === 1 ? "" : "es"} — tweak search or browse a category.`
-                    : `${sorted.length} pieces ready to print. Pick a lane below, or search by name.`}
+                    : `${sorted.length} pieces, each printed to order after you buy. Browse a category or search by name.`}
               </p>
             </div>
-            {!loading && !error ? (
-              <div className="rounded-2xl border border-line bg-elevated/80 px-5 py-4 backdrop-blur">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted">In stock now</p>
-                <p className="mt-1 font-card text-3xl font-semibold text-ink">{sorted.length}</p>
-              </div>
-            ) : null}
           </div>
         </div>
       </section>
@@ -143,28 +146,11 @@ export default function Shop() {
                 View all
               </Link>
             </div>
-            <div className="flex gap-2.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-3 sm:overflow-visible sm:pb-0 md:grid-cols-6 md:gap-3">
+            <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-6 [&::-webkit-scrollbar]:hidden">
               {browseCategories.map((cat) => (
-                <Link
-                  key={cat.id}
-                  to={cat.href}
-                  className={`group relative min-w-[9.5rem] shrink-0 overflow-hidden rounded-2xl border border-line sm:min-w-0 ${cat.well}`}
-                >
-                  {cat.cover ? (
-                    <img
-                      src={cat.cover}
-                      alt=""
-                      className="aspect-[5/4] h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div className="flex aspect-[5/4] flex-col justify-end p-3">
-                      <p className="font-display text-sm font-semibold text-ink">{cat.label}</p>
-                      <p className="mt-0.5 line-clamp-2 text-[11px] text-ink/65">{cat.short}</p>
-                    </div>
-                  )}
-                  {!cat.cover ? null : <span className="sr-only">{cat.label}</span>}
-                </Link>
+                <div key={cat.id} className="w-[11.5rem] shrink-0 snap-start sm:w-auto">
+                  <CategoryTile cat={cat} from={startingPrice(all, cat)} size="sm" />
+                </div>
               ))}
             </div>
           </div>
@@ -173,7 +159,7 @@ export default function Shop() {
 
       <div className="mx-auto max-w-7xl px-4 sm:px-5 md:px-8">
         {/* Filters */}
-        <div className="-mx-4 mb-8 border-b border-line bg-cream px-4 py-3 sm:-mx-5 sm:px-5 md:mx-0 md:mt-8 md:rounded-2xl md:border md:bg-elevated md:px-5 md:py-4">
+        <div className="sticky top-16 z-30 -mx-4 mb-8 border-b border-line bg-cream/95 px-4 py-3 backdrop-blur-md sm:-mx-5 sm:px-5 md:mx-0 md:mt-8 md:rounded-2xl md:border md:px-5 md:py-3.5">
           <div className="flex items-center gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0">
             {SHOP_FILTERS.map((c) =>
               c.id ? (
@@ -204,13 +190,7 @@ export default function Shop() {
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <form
-              className="min-w-0 flex-1"
-              onSubmit={(e) => {
-                e.preventDefault();
-                update("q", search);
-              }}
-            >
+            <form className="min-w-0 flex-1" role="search" onSubmit={(e) => e.preventDefault()}>
               <label className="relative block md:max-w-sm">
                 <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -220,7 +200,11 @@ export default function Shop() {
                 </span>
                 <input
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    update("q", e.target.value.trim());
+                  }}
+                  type="search"
                   placeholder="Search the shelf…"
                   className="w-full rounded-full border border-line bg-cream py-2 pl-10 pr-4 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-clay focus:bg-white"
                   aria-label="Search products"
@@ -255,9 +239,7 @@ export default function Shop() {
         </div>
 
         {loading ? (
-          <div className="flex justify-center py-28">
-            <Spinner className="h-6 w-6" />
-          </div>
+          <ProductGridSkeleton />
         ) : error ? (
           <p className="py-28 text-center text-clay-deep">{error}</p>
         ) : sorted.length === 0 ? (
@@ -274,11 +256,25 @@ export default function Shop() {
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-x-3 gap-y-9 sm:gap-x-5 sm:gap-y-11 md:grid-cols-3 lg:grid-cols-4">
-            {sorted.map((p, i) => (
+            {sorted.slice(0, shown).map((p, i) => (
               <ProductCard key={p.slug} product={p} priority={i < 4} />
             ))}
           </div>
         )}
+        {!loading && !error && sorted.length > shown ? (
+          <div className="mt-12 flex flex-col items-center gap-3">
+            <p className="text-sm text-muted tabular-nums">
+              Showing {shown} of {sorted.length}
+            </p>
+            <button
+              type="button"
+              onClick={() => setShown((n) => n + PAGE)}
+              className="rounded-full border border-line bg-elevated px-6 py-3 text-sm font-semibold text-ink transition hover:border-clay hover:text-clay"
+            >
+              Show {Math.min(PAGE, sorted.length - shown)} more
+            </button>
+          </div>
+        ) : null}
       </div>
     </div>
   );

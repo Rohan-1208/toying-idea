@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Product } from "../lib/types";
 import { loadCatalog } from "../lib/catalog";
-import { ProductCard } from "../components/ProductCard";
+import { ProductCard, needsChoice } from "../components/ProductCard";
+import { CategoryTile } from "../components/CategoryTile";
 import { ProductImage } from "../components/ProductImage";
 import { FAQAccordion } from "../components/FAQAccordion";
 import { TrustStrip } from "../components/TrustStrip";
@@ -78,7 +79,14 @@ export default function Home() {
   /** Fresh mix every browser visit (session seed). */
   const featured = useMemo(() => shuffle(shoppable, seed).slice(0, 8), [shoppable, seed]);
 
-  const bestsellers = useMemo(() => shuffle(shoppable, seed ^ 0x9e3779b9).slice(0, 8), [shoppable, seed]);
+  // Featured pieces lead; the rest of the eight rotate per visit.
+  const bestsellers = useMemo(() => {
+    const featuredFirst = shoppable
+      .filter((p) => p.featured)
+      .sort((a, b) => (a.featuredRank ?? 99) - (b.featuredRank ?? 99));
+    const rest = shuffle(shoppable.filter((p) => !p.featured), seed ^ 0x9e3779b9);
+    return [...featuredFirst, ...rest].slice(0, 8);
+  }, [shoppable, seed]);
 
   return (
     <div>
@@ -113,53 +121,24 @@ export default function Home() {
               View all
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 lg:grid-cols-7">
-            {CATALOG_CATEGORIES.map((cat, index) => {
-              const withPhoto = products.filter((p) => p.thumbnail || p.images?.[0]);
-              const product =
-                withPhoto.find((p) => productMatchesCategory(p, cat)) || withPhoto[index % Math.max(withPhoto.length, 1)];
-              const from = startingPrice(products, cat);
-              const designed = Boolean(cat.cover);
-              return (
-                <Link key={cat.id} to={cat.href} className="group min-w-0">
-                  <div className={`relative aspect-[5/4] overflow-hidden rounded-2xl sm:aspect-[4/3] ${cat.well}`}>
-                    {cat.cover ? (
-                      <img
-                        src={cat.cover}
-                        alt={cat.label}
-                        width={640}
-                        height={480}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.04]"
-                      />
-                    ) : product ? (
-                      <ProductImage
-                        product={product}
-                        width={480}
-                        rounded="rounded-none"
-                        className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.04]"
-                      />
-                    ) : null}
-                    {!designed ? (
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent px-2.5 pb-2 pt-8">
-                        <h3 className="font-display text-sm font-medium leading-tight tracking-[-0.02em] text-white">
-                          {cat.label}
-                        </h3>
-                        <p className="mt-0.5 line-clamp-1 text-[11px] leading-snug text-white/85">
-                          {from != null ? `From ${formatINR(from)}` : cat.short}
-                        </p>
-                      </div>
-                    ) : (
-                      <span className="sr-only">
-                        {cat.label}
-                        {from != null ? ` — From ${formatINR(from)}` : ""}
-                      </span>
-                    )}
-                  </div>
-                </Link>
-              );
-            })}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
+            {CATALOG_CATEGORIES.map((cat) => (
+              <CategoryTile key={cat.id} cat={cat} from={cat.page ? null : startingPrice(products, cat)} />
+            ))}
+            <Link
+              to="/shop"
+              className="group flex aspect-[4/3] flex-col justify-between rounded-2xl bg-clay p-4 text-white outline-none ring-clay ring-offset-2 ring-offset-cream transition-colors hover:bg-clay-deep focus-visible:ring-2 sm:p-5"
+            >
+              <span className="font-display text-lg font-semibold leading-tight tracking-[-0.02em] sm:text-2xl">
+                Everything on the shelf
+              </span>
+              <span className="flex items-center justify-between text-sm font-medium text-white/90">
+                {products.length ? `${products.length} pieces` : "Browse all"}
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden className="transition-transform duration-300 group-hover:translate-x-1">
+                  <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+            </Link>
           </div>
         </div>
       </section>
@@ -168,12 +147,11 @@ export default function Home() {
         <div className="mx-auto max-w-7xl px-4 sm:px-5 md:px-8">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-clay-deep">Best sellers</p>
-              <h2 className="mt-3 font-card text-[2rem] font-semibold tracking-[-0.05em] text-ink sm:text-4xl md:text-5xl">
-                What people open first.
+              <h2 className="font-card text-[2rem] font-semibold tracking-[-0.03em] text-ink sm:text-4xl md:text-5xl">
+                Fresh off the printer.
               </h2>
               <p className="mt-3 max-w-md text-sm leading-relaxed text-muted">
-                Favourites from the catalog — featured pieces and ones with real reviews.
+                Our featured pieces first, then a new mix from the shelf on every visit.
               </p>
             </div>
             <Link to="/shop" className="border-b border-line pb-1 text-sm font-semibold text-ink hover:border-clay hover:text-clay">
@@ -200,8 +178,7 @@ export default function Home() {
 
       <section className="bg-wash-teal">
         <div className="mx-auto max-w-3xl px-4 py-10 sm:px-5 md:px-8 md:py-14">
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-teal-deep">Good to know</p>
-          <h2 className="mt-3 font-card text-[2rem] font-semibold tracking-[-0.05em] text-ink sm:text-4xl">Questions, answered.</h2>
+          <h2 className="font-card text-[2rem] font-semibold tracking-[-0.03em] text-ink sm:text-4xl">Questions, answered.</h2>
           <div className="mt-6">
             <FAQAccordion items={FAQ} />
           </div>
@@ -330,19 +307,18 @@ function CategoryStage({
                     </button>
                   ))}
                 </div>
-                <div className="grid grid-cols-3 gap-2">
-                  <Button to={`/product/${active.slug}`} className="w-full !px-2 !py-2.5 !text-xs sm:!text-sm">
-                    Open it
-                  </Button>
-                  <button
-                    type="button"
-                    onClick={() => add(active, 1)}
-                    className="rounded-full border border-line bg-ink/5 px-2 py-2.5 text-xs font-semibold text-ink hover:bg-ink/10 sm:text-sm"
-                  >
-                    Add
-                  </button>
-                  <Button to="/pyot" variant="secondary" className="w-full !px-2 !py-2.5 !text-xs sm:!text-sm">
-                    Twist it
+                <div className="grid grid-cols-2 gap-2">
+                  {needsChoice(active) ? (
+                    <Button to={`/product/${active.slug}`} className="w-full !px-2 !py-2.5 !text-xs sm:!text-sm">
+                      Choose options
+                    </Button>
+                  ) : (
+                    <Button onClick={() => add(active, 1)} className="w-full !px-2 !py-2.5 !text-xs sm:!text-sm">
+                      Add to cart · {formatINR(active.price)}
+                    </Button>
+                  )}
+                  <Button to={`/product/${active.slug}`} variant="secondary" className="w-full !px-2 !py-2.5 !text-xs sm:!text-sm">
+                    View details
                   </Button>
                 </div>
               </div>
