@@ -22,7 +22,9 @@ function readSession(): CatalogSnapshot | null {
     const parsed = JSON.parse(raw) as CatalogSnapshot;
     if (!parsed?.items || !Array.isArray(parsed.items) || !parsed.at) return null;
     if (Date.now() - parsed.at > STALE_MS) return null;
-    return parsed;
+    // Re-apply storefront rules so a copy saved before a rule change (e.g. a newly hidden product) obeys it.
+    const items = normalizeCatalog(parsed.items);
+    return { ...parsed, items, total: items.length };
   } catch {
     return null;
   }

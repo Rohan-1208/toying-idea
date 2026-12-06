@@ -79,14 +79,8 @@ export default function Home() {
   /** Fresh mix every browser visit (session seed). */
   const featured = useMemo(() => shuffle(shoppable, seed).slice(0, 8), [shoppable, seed]);
 
-  // Featured pieces lead; the rest of the eight rotate per visit.
-  const bestsellers = useMemo(() => {
-    const featuredFirst = shoppable
-      .filter((p) => p.featured)
-      .sort((a, b) => (a.featuredRank ?? 99) - (b.featuredRank ?? 99));
-    const rest = shuffle(shoppable.filter((p) => !p.featured), seed ^ 0x9e3779b9);
-    return [...featuredFirst, ...rest].slice(0, 8);
-  }, [shoppable, seed]);
+  // A fresh random eight on every refresh.
+  const bestsellers = useMemo(() => shuffle(shoppable, seed ^ 0x9e3779b9).slice(0, 8), [shoppable, seed]);
 
   return (
     <div>
@@ -151,7 +145,7 @@ export default function Home() {
                 Fresh off the printer.
               </h2>
               <p className="mt-3 max-w-md text-sm leading-relaxed text-muted">
-                Our featured pieces first, then a new mix from the shelf on every visit.
+                A new mix from the shelf every time you visit.
               </p>
             </div>
             <Link to="/shop" className="border-b border-line pb-1 text-sm font-semibold text-ink hover:border-clay hover:text-clay">
@@ -201,7 +195,7 @@ function CategoryStage({
   const browseable = CATALOG_CATEGORIES.filter((c) => !c.page);
   const [world, setWorld] = useState(0);
   const [piece, setPiece] = useState(0);
-  const [seed] = useState(() => visitSeed("ti_stage_seed"));
+  const [seed] = useState(() => visitSeed("stage"));
   const cat: CatalogCategory = browseable[world] || browseable[0];
 
   const list = useMemo(() => {

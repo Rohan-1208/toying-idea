@@ -9,17 +9,16 @@ export function shuffle<T>(input: readonly T[], seed?: number): T[] {
   return arr;
 }
 
-/** Stable-ish per-tab visit seed so a page remount keeps the same shuffle until refresh. */
-export function visitSeed(key = "ti_visit_seed"): number {
-  try {
-    const existing = sessionStorage.getItem(key);
-    if (existing) return Number(existing) || Date.now();
-    const next = (Date.now() ^ (Math.random() * 0x100000000)) >>> 0;
-    sessionStorage.setItem(key, String(next));
-    return next;
-  } catch {
-    return Date.now();
+const seeds = new Map<string, number>();
+
+/** A new seed on every page load (refresh = new mix); in-app navigation keeps the same one. */
+export function visitSeed(key = "home"): number {
+  let seed = seeds.get(key);
+  if (seed == null) {
+    seed = (Math.random() * 0x100000000) >>> 0;
+    seeds.set(key, seed);
   }
+  return seed;
 }
 
 function mulberry32(a: number) {
