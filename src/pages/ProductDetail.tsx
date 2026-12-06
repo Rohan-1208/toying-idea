@@ -10,6 +10,7 @@ import { StarRating } from "../components/StarRating";
 import { Badge, Button, Input, Select, Spinner, Textarea } from "../components/ui";
 import { customizationFields, MAX_LEN, productSpecs } from "../lib/product-details";
 import { ProductCard } from "../components/ProductCard";
+import { categoryLabelForProduct } from "../lib/categories";
 import { formatINR } from "../lib/format";
 import { resolveProductImage, resolveProductPrice, resolveVariant, isBundleProduct, bundleIncludes } from "../lib/cart";
 import { useCart } from "../context/CartContext";
@@ -201,7 +202,7 @@ export default function ProductDetail() {
           )}
           {(product.tagline || product.collectionName) && (
             <p className="mt-2 text-muted">
-              {product.tagline || `${product.collectionName} collection`}
+              {product.tagline || `${categoryLabelForProduct(product)} collection`}
             </p>
           )}
 
