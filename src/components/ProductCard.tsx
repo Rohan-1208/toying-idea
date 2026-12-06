@@ -38,7 +38,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
           />
         </Link>
         {choose ? (
-          <Link to={href} className={`${quick} bg-white text-ink shadow-black/15`} aria-label={`Choose options for ${product.name}`}>
+          <Link to={href} className={`${quick} bg-ink text-cream shadow-black/20`} aria-label={`Choose options for ${product.name}`}>
             Choose options
           </Link>
         ) : (

@@ -1,11 +1,23 @@
 import type { Product } from "./types";
 
-/** Legacy seed listings with no photos — hide from the storefront. */
-export const MOCK_PRODUCT_SLUGS = new Set([
+/** Listings kept in the database but hidden from the storefront. */
+export const HIDDEN_PRODUCT_SLUGS = new Set([
+  // Legacy seed listings with no photos.
   "aura-rocket",
   "nova-bear",
   "orbit-dino",
   "hearth-keychain",
+  // Stall keyrings with cut-out catalogue photos; removed at the owner's request.
+  "eevee-keyring",
+  "ms-pac-man-keyring",
+  "deadpool-keyring",
+  "black-panther-keyring",
+  "mclaren-keyring",
+  "spider-keyring",
+  "lego-love-couple-keyring",
+  "kitty-outline-keyring",
+  "bear-keyring",
+  "donut-keyring",
 ]);
 
 /** Explicit collection overrides for known mis-tagged catalog rows. */
@@ -101,7 +113,7 @@ function resolveCollection(product: Product): string {
 
 export function isStorefrontProduct(product: Product): boolean {
   if (!product?.slug) return false;
-  if (MOCK_PRODUCT_SLUGS.has(product.slug)) return false;
+  if (HIDDEN_PRODUCT_SLUGS.has(product.slug)) return false;
   if (!product.thumbnail && !(product.images && product.images[0])) return false;
   return product.active !== false;
 }

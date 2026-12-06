@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import type { Product } from "../lib/types";
 import { loadCatalog, peekProduct } from "../lib/catalog";
-import { normalizeProduct } from "../lib/product-normalize";
+import { isStorefrontProduct, normalizeProduct } from "../lib/product-normalize";
 import { ProductGallery } from "../components/ProductGallery";
 import { ProductReviews } from "../components/ProductReviews";
 import { StarRating } from "../components/StarRating";
@@ -57,6 +57,7 @@ export default function ProductDetail() {
       .get(slug)
       .then((res) => {
         if (!active) return;
+        if (!isStorefrontProduct(res.product)) throw new Error("hidden");
         const p = normalizeProduct(res.product);
         show(p);
         loadCatalog()
@@ -66,8 +67,9 @@ export default function ProductDetail() {
           })
           .catch(() => {});
       })
-      .catch(() => {
-        if (!active || cached) return;
+      .catch((e) => {
+        // Keep the cached view through a network blip; a hidden product is gone either way.
+        if (!active || (cached && !(e instanceof Error && e.message === "hidden"))) return;
         setProduct(null);
         setLoading(false);
       });

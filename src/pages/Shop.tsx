@@ -97,58 +97,30 @@ export default function Shop() {
 
   return (
     <div className="pb-20">
-      {/* Hero — matches homepage type scale + wash */}
-      <section className="relative overflow-hidden border-b border-line bg-wash-mix">
-        <div
-          className="pointer-events-none absolute -right-16 top-0 h-56 w-56 rounded-full bg-clay/10 blur-3xl"
-          aria-hidden
-        />
-        <div
-          className="pointer-events-none absolute -left-10 bottom-0 h-40 w-40 rounded-full bg-gold/20 blur-3xl"
-          aria-hidden
-        />
-        <div className="relative mx-auto max-w-7xl px-4 pb-8 pt-10 sm:px-5 sm:pb-10 sm:pt-12 md:px-8 md:pb-12 md:pt-14">
-          <div className="flex flex-wrap items-end justify-between gap-6">
-            <div className="max-w-2xl">
-              <h1 className="font-card text-[2.5rem] font-semibold leading-[0.95] tracking-[0.02em] text-ink sm:text-5xl md:text-6xl">
-                {q ? (
-                  <>
-                    Results for <span className="text-clay">“{q}”</span>
-                  </>
-                ) : (
-                  <>
-                    The <span className="italic text-clay">collection</span>
-                  </>
-                )}
-              </h1>
-              <p className="mt-4 max-w-lg text-base leading-relaxed text-muted md:text-lg">
-                {loading
-                  ? "Loading pieces from the shelf…"
-                  : q
-                    ? `${sorted.length} match${sorted.length === 1 ? "" : "es"} — tweak search or browse a category.`
-                    : `${sorted.length} pieces, each printed to order after you buy. Browse a category or search by name.`}
-              </p>
-            </div>
-          </div>
+      <section className="border-b border-line bg-wash-mix">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 py-5 sm:px-5 md:px-8 md:py-6">
+          <h1 className="font-card text-3xl font-semibold tracking-[-0.02em] text-ink md:text-4xl">
+            {q ? (
+              <>
+                Results for <span className="text-clay">“{q}”</span>
+              </>
+            ) : (
+              "Shop"
+            )}
+          </h1>
+          <p className="text-sm tabular-nums text-muted" aria-live="polite">
+            {loading ? "Loading…" : `${sorted.length} ${q ? (sorted.length === 1 ? "match" : "matches") : "pieces, printed to order"}`}
+          </p>
         </div>
       </section>
 
       {/* Category lane — homepage-adjacent visual anchors */}
       {!q ? (
         <section className="border-b border-line bg-wash-clay">
-          <div className="mx-auto max-w-7xl px-4 py-6 sm:px-5 md:px-8 md:py-7">
-            <div className="mb-4 flex items-baseline justify-between gap-3">
-              <h2 className="font-card text-xl font-semibold tracking-tight text-ink sm:text-2xl">Browse by category</h2>
-              <Link
-                to="/collections"
-                className="text-xs font-semibold text-ink underline decoration-gold decoration-2 underline-offset-4 hover:text-clay sm:text-sm"
-              >
-                View all
-              </Link>
-            </div>
-            <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-6 [&::-webkit-scrollbar]:hidden">
+          <div className="mx-auto max-w-7xl px-4 py-4 sm:px-5 md:px-8 md:py-5">
+            <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-5 sm:px-5 lg:mx-0 lg:grid lg:grid-cols-6 lg:overflow-visible lg:px-0 lg:pb-0 [&::-webkit-scrollbar]:hidden">
               {browseCategories.map((cat) => (
-                <div key={cat.id} className="w-[11.5rem] shrink-0 snap-start sm:w-auto">
+                <div key={cat.id} className="w-[11.5rem] shrink-0 snap-start sm:w-[13rem] lg:w-auto">
                   <CategoryTile cat={cat} from={startingPrice(all, cat)} size="sm" />
                 </div>
               ))}
