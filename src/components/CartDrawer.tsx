@@ -36,7 +36,7 @@ export function CartDrawer() {
             <Link
               to="/shop"
               onClick={() => setOpen(false)}
-              className="rounded-full bg-clay px-6 py-3 text-sm font-semibold text-white hover:bg-clay-deep"
+              className="rounded-full bg-clay px-6 py-3 text-sm font-semibold text-[#1f1a17] hover:bg-clay-deep"
             >
               Browse the collection
             </Link>
@@ -99,7 +99,7 @@ export function CartDrawer() {
               <Link
                 to="/checkout"
                 onClick={() => setOpen(false)}
-                className="block w-full rounded-full bg-clay py-3.5 text-center text-sm font-semibold text-white transition-colors hover:bg-clay-deep"
+                className="block w-full rounded-full bg-clay py-3.5 text-center text-sm font-semibold text-[#1f1a17] transition-colors hover:bg-clay-deep"
               >
                 Checkout
               </Link>

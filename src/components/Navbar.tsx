@@ -10,7 +10,6 @@ const LINKS = [
   { to: "/shop", label: "Shop" },
   { to: "/collections", label: "Collections" },
   { to: "/pyot", label: "Custom orders" },
-  { to: "/about", label: "Our story" },
 ];
 
 export function Navbar() {
@@ -52,7 +51,7 @@ export function Navbar() {
         />
         <div className="absolute inset-y-0 right-0 flex h-full w-[min(100%,20rem)] flex-col border-l border-line bg-cream text-ink shadow-2xl">
           <div className="flex items-center justify-between border-b border-line px-5 py-4">
-            <span className="text-sm font-semibold tracking-[0.18em] text-clay">MENU</span>
+            <span className="font-display text-xl font-semibold text-ink">Menu</span>
             <button type="button" onClick={() => setMenu(false)} className="text-sm font-medium text-muted hover:text-ink">
               Close
             </button>
@@ -63,15 +62,15 @@ export function Navbar() {
                 key={l.label}
                 to={l.to}
                 onClick={() => setMenu(false)}
-                className="border-b border-line py-4 text-lg font-medium text-ink"
+                className="border-b border-line py-4 font-display text-xl font-medium text-ink"
               >
                 {l.label}
               </NavLink>
             ))}
-            <Link to="/contact" onClick={() => setMenu(false)} className="border-b border-line py-4 text-lg font-medium text-ink">
+            <Link to="/contact" onClick={() => setMenu(false)} className="border-b border-line py-4 font-display text-xl font-medium text-ink">
               Contact
             </Link>
-            <Link to="/track" onClick={() => setMenu(false)} className="border-b border-line py-4 text-lg font-medium text-ink">
+            <Link to="/track" onClick={() => setMenu(false)} className="border-b border-line py-4 font-display text-xl font-medium text-ink">
               Track an order
             </Link>
             <div className="mt-6 flex items-center justify-between border-t border-line pt-4">
@@ -86,39 +85,39 @@ export function Navbar() {
 
   return (
     <header
-      className={`sticky top-0 z-40 border-b transition-colors ${
-        scrolled ? "border-line bg-cream/90 backdrop-blur-md" : "border-transparent bg-cream/75 backdrop-blur-sm"
+      className={`sticky top-0 z-40 transition-[background-color,box-shadow] duration-300 ${
+        scrolled ? "bg-cream/92 shadow-[0_6px_20px_-12px_rgba(31,26,23,0.25)] backdrop-blur-md" : "bg-cream"
       }`}
     >
-      <div
-        className={`mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 sm:px-5 md:px-8 ${
-          scrolled ? "py-3" : "py-3.5 sm:py-4"
-        }`}
-      >
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:h-[4.5rem] sm:px-5 md:px-8">
         <BrandLogo to="/" size="md" className="min-w-0" wordmarkClassName="text-ink" />
 
-        <nav className="hidden items-center gap-8 text-[13px] font-medium lg:flex" aria-label="Primary">
+        <nav className="hidden items-center gap-1 rounded-full bg-cream-200 p-1 lg:flex" aria-label="Primary">
           {LINKS.map((l) => (
             <NavLink
               key={l.to}
               to={l.to}
               end={l.to === "/shop"}
-              className={({ isActive }) => (isActive ? "text-clay" : "text-muted hover:text-ink")}
+              className={({ isActive }) =>
+                `rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+                  isActive ? "bg-elevated text-clay shadow-sm" : "text-muted hover:text-ink"
+                }`
+              }
             >
               {l.label}
             </NavLink>
           ))}
         </nav>
 
-        <div className="flex items-center gap-0.5">
-          <ThemeToggle />
+        <div className="flex items-center gap-1">
+          <ThemeToggle className="hidden sm:grid" />
           <button
             type="button"
             onClick={() => setSearch(true)}
             className="grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-ink/5"
             aria-label="Search products"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
               <circle cx="11" cy="11" r="7" />
               <path d="m20 20-3.5-3.5" strokeLinecap="round" />
             </svg>
@@ -126,27 +125,23 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="relative grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-ink/5"
+            className="flex h-10 items-center gap-2 rounded-full bg-ink pl-3 pr-3.5 text-sm font-semibold text-cream transition-transform hover:-translate-y-px active:translate-y-0"
             aria-label={count > 0 ? `Bag, ${count} items` : "Bag"}
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
               <path d="M6 8h12l-1 12H7L6 8Z" strokeLinejoin="round" />
               <path d="M9 8V7a3 3 0 0 1 6 0v1" strokeLinecap="round" />
             </svg>
-            {count > 0 && (
-              <span className="absolute right-0.5 top-0.5 inline-grid h-4 min-w-4 place-items-center rounded-full bg-clay px-1 text-[10px] font-bold leading-none text-white">
-                {count > 9 ? "9+" : count}
-              </span>
-            )}
+            <span className="tabular-nums">{count > 9 ? "9+" : count}</span>
           </button>
           <button
             type="button"
-            className="ml-1 grid h-10 w-10 place-items-center rounded-full border border-line text-ink lg:hidden"
+            className="ml-0.5 grid h-10 w-10 place-items-center rounded-full bg-cream-200 text-ink lg:hidden"
             onClick={() => setMenu(true)}
             aria-label="Open menu"
             aria-expanded={menu}
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M4 7h16M4 12h16M4 17h16" />
             </svg>
           </button>

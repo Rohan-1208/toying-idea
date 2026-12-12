@@ -11,7 +11,7 @@ type ButtonProps = {
 } & React.ButtonHTMLAttributes<HTMLButtonElement>;
 
 const VARIANTS: Record<string, string> = {
-  primary: "bg-clay text-white hover:bg-clay-deep",
+  primary: "bg-clay text-[#1f1a17] hover:bg-clay-deep",
   secondary: "border border-line bg-elevated text-ink hover:bg-ink/5",
   ghost: "text-muted hover:text-ink",
   dark: "bg-ink text-cream hover:opacity-90",
@@ -50,7 +50,7 @@ export function Button({
 
 const BADGE_COLORS: Record<string, string> = {
   premium: "bg-ink text-cream",
-  limited: "bg-clay text-white",
+  limited: "bg-clay text-[#1f1a17]",
   trending: "bg-teal text-ink",
   fun: "bg-gold text-ink",
   new: "bg-teal-deep text-white",

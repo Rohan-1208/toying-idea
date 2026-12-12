@@ -4,10 +4,9 @@ import { getSupabase } from "./_lib/supabase.js";
 import { mapReview, packReviewBody, throwIf } from "./_lib/map.js";
 import { verifyAdmin } from "./_lib/auth.js";
 import { requireString } from "./_lib/validate.js";
-import { uploadImageBytes } from "./_lib/openai.js";
+import { resolveDataImages } from "./_lib/data-images.js";
 
 const MAX_IMAGES = 3;
-const MAX_DATA_URL_CHARS = 1_800_000; // ~1.3MB binary
 
 async function reviewSummary(slug: string) {
   const sb = getSupabase();
@@ -19,38 +18,8 @@ async function reviewSummary(slug: string) {
   return { average, count };
 }
 
-function parseDataUrl(dataUrl: string): { bytes: Buffer; contentType: string; ext: string } | null {
-  const m = /^data:(image\/(jpeg|jpg|png|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/i.exec(dataUrl.trim());
-  if (!m) return null;
-  const contentType = m[1].toLowerCase().replace("image/jpg", "image/jpeg");
-  const ext = contentType === "image/jpeg" ? "jpg" : contentType.split("/")[1] || "jpg";
-  try {
-    const bytes = Buffer.from(m[3].replace(/\s+/g, ""), "base64");
-    if (!bytes.length || bytes.length > 1_400_000) return null;
-    return { bytes, contentType, ext };
-  } catch {
-    return null;
-  }
-}
-
-async function resolveReviewImages(input: unknown): Promise<string[]> {
-  if (!Array.isArray(input)) return [];
-  const out: string[] = [];
-  for (const item of input.slice(0, MAX_IMAGES)) {
-    if (typeof item !== "string" || !item.trim()) continue;
-    const value = item.trim();
-    if (/^https?:\/\//i.test(value)) {
-      out.push(value.slice(0, 500));
-      continue;
-    }
-    if (value.startsWith("data:image/") && value.length <= MAX_DATA_URL_CHARS) {
-      const parsed = parseDataUrl(value);
-      if (!parsed) continue;
-      const url = await uploadImageBytes(parsed.bytes, `review-${Date.now()}.${parsed.ext}`, parsed.contentType);
-      out.push(url);
-    }
-  }
-  return out;
+function resolveReviewImages(input: unknown): Promise<string[]> {
+  return resolveDataImages(input, "review", MAX_IMAGES);
 }
 
 async function insertReview(row: {

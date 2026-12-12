@@ -5,6 +5,7 @@ import type { Order, OrderStatus } from "../../lib/types";
 import { formatINR, formatDateTime } from "../../lib/format";
 import { formatLineOptions } from "../../lib/product-details";
 import { Spinner } from "../../components/ui";
+import { whatsappTo } from "../../lib/site";
 import {
   AdminButton,
   AdminInput,
@@ -230,7 +231,22 @@ export default function AdminOrders() {
             <div>
               <p className="text-sm font-medium text-ink">{selected.customer.name}</p>
               <p className="text-sm text-muted">{selected.customer.email}</p>
-              {selected.customer.phone ? <p className="text-sm text-muted">{selected.customer.phone}</p> : null}
+              {selected.customer.phone ? (
+                <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                  {selected.customer.phone}
+                  <a
+                    href={whatsappTo(
+                      selected.customer.phone,
+                      `Hi ${selected.customer.name}, this is Toying Idea about your order ${selected.orderNumber || ""}. `
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded-full bg-[#25D366] px-2.5 py-0.5 text-xs font-semibold text-[#08311a]"
+                  >
+                    WhatsApp
+                  </a>
+                </p>
+              ) : null}
             </div>
 
             {selected.shippingAddress ? (

@@ -85,12 +85,12 @@ export function HomeReviews({ products }: { products: Product[] }) {
   };
 
   return (
-    <section className="border-y border-line bg-wash-mix py-10 md:py-14">
+    <section>
       <div className="mx-auto max-w-7xl px-4 sm:px-5 md:px-8">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="font-card text-[2rem] font-semibold tracking-[-0.03em] text-ink sm:text-4xl">
-              From people who ordered.
+            <h2 className="font-display text-[2rem] font-semibold leading-[1.05] tracking-[-0.02em] text-ink sm:text-[2.6rem]">
+              From people who ordered
             </h2>
             <p className="mt-2 max-w-lg text-sm leading-relaxed text-muted">
               Real notes and photos. Share yours if a piece already sits on your shelf.
@@ -102,7 +102,7 @@ export function HomeReviews({ products }: { products: Product[] }) {
               setOpenForm((v) => !v);
               setDone(false);
             }}
-            className="shrink-0 rounded-full border border-line bg-ink/5 px-5 py-2.5 text-sm font-semibold text-ink hover:border-clay/50 hover:bg-ink/10"
+            className="shrink-0 rounded-full bg-cream-200 px-5 py-2.5 text-sm font-semibold text-ink hover:bg-ink hover:text-cream"
           >
             {openForm ? "Close" : "Write a review"}
           </button>
@@ -220,7 +220,7 @@ export function HomeReviews({ products }: { products: Product[] }) {
               <button
                 type="button"
                 onClick={() => setOpenForm(true)}
-                className="mt-5 rounded-full bg-clay px-5 py-2.5 text-sm font-semibold text-white hover:bg-clay-deep"
+                className="mt-5 rounded-full bg-clay px-5 py-2.5 text-sm font-semibold text-[#1f1a17] hover:bg-clay-deep"
               >
                 Write a review
               </button>

@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { formatINR } from "../lib/format";
 import { formatLineOptions } from "../lib/product-details";
 import { readLastOrder } from "../lib/last-order";
-import { SITE } from "../lib/site";
+import { SITE, whatsappHref } from "../lib/site";
 import type { Order } from "../lib/types";
 
 function addressLines(order: Order) {
@@ -183,10 +183,20 @@ export default function OrderConfirmed() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 to={trackHref}
-                className="inline-flex items-center justify-center rounded-full bg-clay px-6 py-3 text-sm font-semibold text-white hover:bg-clay-deep"
+                className="inline-flex items-center justify-center rounded-full bg-clay px-6 py-3 text-sm font-semibold text-[#1f1a17] hover:bg-clay-deep"
               >
                 Track order
               </Link>
+              {orderNumber && whatsappHref() ? (
+                <a
+                  href={whatsappHref(`Hi Toying Idea, I just placed order ${orderNumber}. Please keep me posted here.`) || undefined}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center justify-center rounded-full bg-[#25D366] px-6 py-3 text-sm font-semibold text-[#08311a] hover:brightness-95"
+                >
+                  Get updates on WhatsApp
+                </a>
+              ) : null}
               <Link
                 to="/shop"
                 className="inline-flex items-center justify-center rounded-full border border-line bg-transparent px-6 py-3 text-sm font-semibold text-ink hover:border-clay/50 hover:bg-ink/5"

@@ -2,59 +2,40 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Light (default) — cream page, dark text */
+/* Brick box: the logo's three colours on a warm paper ground. Light is the default. */
 :root,
 html.light {
-  --cream: #f8f5ef;
+  --cream: #fff8ef;
   --cream-50: #ffffff;
-  --cream-100: #f8f5ef;
-  --cream-200: #efeae2;
-  --ink: #202124;
-  --muted: #6b6b68;
-  --line: #e6e1d9;
+  --cream-100: #fff8ef;
+  --cream-200: #f6ecdf;
+  --ink: #1f1a17;
+  --muted: #6a5f57;
+  --line: #eadfd1;
   --elevated: #ffffff;
-  --scrim: rgba(0, 0, 0, 0.45);
+  --scrim: rgba(31, 26, 23, 0.5);
   --clay: #ff6b21;
   --teal: #28c6d8;
   --gold: #ffd52e;
-  --wash-clay: radial-gradient(ellipse 90% 80% at 10% 20%, rgba(255, 107, 33, 0.16), transparent 60%),
-    linear-gradient(180deg, #fff4ea 0%, #ffe8d6 100%);
-  --wash-teal: radial-gradient(ellipse 90% 80% at 90% 30%, rgba(40, 198, 216, 0.2), transparent 55%),
-    linear-gradient(180deg, #e7f8fb 0%, #d4f2f6 100%);
-  --wash-gold: radial-gradient(ellipse 90% 80% at 50% 0%, rgba(255, 213, 46, 0.28), transparent 55%),
-    linear-gradient(180deg, #fff8dc 0%, #efe4c4 100%);
-  --wash-mix: radial-gradient(ellipse 70% 60% at 0% 50%, rgba(255, 107, 33, 0.12), transparent 50%),
-    radial-gradient(ellipse 70% 60% at 100% 50%, rgba(40, 198, 216, 0.14), transparent 50%),
-    linear-gradient(135deg, #fff8f0 0%, #f0fafb 50%, #fff9e6 100%);
-  --page-glow: radial-gradient(ellipse 80% 55% at 0% -10%, rgba(255, 107, 33, 0.18), transparent 55%),
-    radial-gradient(ellipse 70% 50% at 100% 0%, rgba(40, 198, 216, 0.14), transparent 50%),
-    radial-gradient(ellipse 60% 45% at 50% 100%, rgba(255, 213, 46, 0.12), transparent 55%);
+  --tint-clay: #ffe6d6;
+  --tint-gold: #fff1bf;
+  --tint-teal: #d9f4f7;
   color-scheme: light;
 }
 
-/* Dark — confirmation-page inspired */
 html.dark {
-  --cream: #000000;
-  --cream-50: #f8f5ef;
-  --cream-100: #0a0a0a;
-  --cream-200: #1a1a1a;
-  --ink: #f8f5ef;
-  --muted: #a8a29e;
-  --line: #2a2a2a;
-  --elevated: #0a0a0a;
+  --cream: #14110f;
+  --cream-50: #fff8ef;
+  --cream-100: #1b1714;
+  --cream-200: #241f1b;
+  --ink: #fff8ef;
+  --muted: #b8aca2;
+  --line: #342d27;
+  --elevated: #1d1916;
   --scrim: rgba(0, 0, 0, 0.7);
-  --wash-clay: radial-gradient(ellipse 90% 80% at 10% 20%, rgba(255, 107, 33, 0.22), transparent 60%),
-    linear-gradient(180deg, #0a0a0a 0%, #120a06 100%);
-  --wash-teal: radial-gradient(ellipse 90% 80% at 90% 30%, rgba(40, 198, 216, 0.18), transparent 55%),
-    linear-gradient(180deg, #050a0b 0%, #0a0a0a 100%);
-  --wash-gold: radial-gradient(ellipse 90% 80% at 50% 0%, rgba(255, 213, 46, 0.16), transparent 55%),
-    linear-gradient(180deg, #0c0a05 0%, #0a0a0a 100%);
-  --wash-mix: radial-gradient(ellipse 70% 60% at 0% 50%, rgba(255, 107, 33, 0.14), transparent 50%),
-    radial-gradient(ellipse 70% 60% at 100% 50%, rgba(40, 198, 216, 0.12), transparent 50%),
-    linear-gradient(135deg, #0a0a0a 0%, #0c0c0c 50%, #0a0a0a 100%);
-  --page-glow: radial-gradient(ellipse 70% 50% at 0% -10%, rgba(255, 107, 33, 0.2), transparent 55%),
-    radial-gradient(ellipse 60% 45% at 100% 0%, rgba(40, 198, 216, 0.14), transparent 50%),
-    radial-gradient(ellipse 55% 40% at 80% 100%, rgba(255, 213, 46, 0.1), transparent 55%);
+  --tint-clay: #3a2116;
+  --tint-gold: #352c12;
+  --tint-teal: #12302f;
   color-scheme: dark;
 }
 
@@ -88,25 +69,38 @@ body,
 
 body {
   background-color: var(--cream);
-  background-image: var(--page-glow);
-  background-attachment: fixed;
   color: var(--ink);
   font-family: "DM Sans", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
+/* Legacy wash names now map to flat brick tints. */
 .bg-wash-clay {
-  background: var(--wash-clay);
+  background: var(--tint-clay);
 }
 .bg-wash-teal {
-  background: var(--wash-teal);
+  background: var(--tint-teal);
 }
 .bg-wash-gold {
-  background: var(--wash-gold);
+  background: var(--tint-gold);
 }
 .bg-wash-mix {
-  background: var(--wash-mix);
+  background: var(--cream-200);
+}
+
+/* Wavy section edge, from a soft brick-stud rhythm. Put on the section that should end in waves. */
+.wave-b {
+  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='24' viewBox='0 0 96 24'%3E%3Cpath d='M0 0h96v12c-12 0-12 12-24 12S60 12 48 12 36 24 24 24 12 12 0 12z'/%3E%3C/svg%3E");
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 23px) no-repeat, var(--wave) bottom left / 96px 24px repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 23px) no-repeat, var(--wave) bottom left / 96px 24px repeat-x;
+  padding-bottom: 24px;
+}
+.wave-t {
+  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='24' viewBox='0 0 96 24'%3E%3Cpath d='M0 24h96V12C84 12 84 0 72 0S60 12 48 12 36 0 24 0 12 12 0 12z'/%3E%3C/svg%3E");
+  -webkit-mask: var(--wave) top left / 96px 24px repeat-x, linear-gradient(#000 0 0) bottom / 100% calc(100% - 23px) no-repeat;
+  mask: var(--wave) top left / 96px 24px repeat-x, linear-gradient(#000 0 0) bottom / 100% calc(100% - 23px) no-repeat;
+  padding-top: 24px;
 }
 
 .ti-panel {
@@ -141,6 +135,19 @@ html.lock-scroll body {
 ::-webkit-scrollbar {
   width: 0;
   height: 0;
+}
+
+/* Horizontal rails keep a slim clay thumb so people can see there is more. */
+.rail {
+  scrollbar-width: thin;
+  scrollbar-color: var(--clay) transparent;
+}
+.rail::-webkit-scrollbar {
+  height: 4px;
+}
+.rail::-webkit-scrollbar-thumb {
+  background: var(--clay);
+  border-radius: 99px;
 }
 
 @layer utilities {
@@ -190,7 +197,22 @@ html.lock-scroll body {
   width: max-content;
   animation: ti-marquee 22s linear infinite;
 }
+.ti-marquee-pause:hover {
+  animation-play-state: paused;
+}
+@keyframes ti-bob {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -10px;
+  }
+}
+.ti-bob {
+  animation: ti-bob 3s ease-in-out infinite alternate;
+}
 @media (prefers-reduced-motion: reduce) {
+  .ti-bob,
   .ti-marquee,
   .ti-marquee-fast {
     animation: none;

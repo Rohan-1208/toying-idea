@@ -6,8 +6,8 @@ export const SITE = {
   instagramUrl: "https://www.instagram.com/toying_idea/",
   instagramHandle: "@toying_idea",
   linkedinUrl: "https://www.linkedin.com/company/toying-idea",
-  /** Digits only, with country code. Set VITE_WHATSAPP_NUMBER in .env / Vercel. */
-  whatsappNumber: String(import.meta.env.VITE_WHATSAPP_NUMBER || "").replace(/\D/g, ""),
+  /** Digits only, with country code. VITE_WHATSAPP_NUMBER overrides it. */
+  whatsappNumber: String(import.meta.env.VITE_WHATSAPP_NUMBER || "919988601666").replace(/\D/g, ""),
   shippingFee: 99,
   freeShippingAt: 1500,
   payment: "Cash on delivery",
@@ -27,6 +27,13 @@ export function whatsappHref(message?: string): string | null {
     message ||
     "Hi Toying Idea — I have a question about a product / custom order.";
   return `https://wa.me/${SITE.whatsappNumber}?text=${encodeURIComponent(text)}`;
+}
+
+/** A chat with any Indian phone number, with a message ready to send. */
+export function whatsappTo(phone: string, text: string): string {
+  const digits = phone.replace(/\D/g, "");
+  const number = digits.length === 10 ? `91${digits}` : digits;
+  return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
 }
 
 export function mailtoHref(subject?: string): string {

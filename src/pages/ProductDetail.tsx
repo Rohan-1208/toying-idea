@@ -9,7 +9,7 @@ import { ProductReviews } from "../components/ProductReviews";
 import { StarRating } from "../components/StarRating";
 import { Badge, Button, Input, Select, Textarea } from "../components/ui";
 import { customizationFields, MAX_LEN, productSpecs } from "../lib/product-details";
-import { ProductCard } from "../components/ProductCard";
+import { ProductCard, PRODUCT_GRID, productTint } from "../components/ProductCard";
 import { categoryLabelForProduct, getCategory, productCategoryId } from "../lib/categories";
 import { formatINR } from "../lib/format";
 import { resolveProductImage, resolveProductPrice, resolveVariant, isBundleProduct, bundleIncludes } from "../lib/cart";
@@ -23,7 +23,8 @@ export default function ProductDetail() {
   const [related, setRelated] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [qty, setQty] = useState(1);
-  const [variantId, setVariantId] = useState("");
+  // Customers can pick several options at once (e.g. pieces of a collection); each becomes its own cart line.
+  const [picked, setPicked] = useState<string[]>([]);
   const [finish, setFinish] = useState("");
   const [color, setColor] = useState("");
   const [custom, setCustom] = useState<Record<string, string>>({});
@@ -34,7 +35,10 @@ export default function ProductDetail() {
     const show = (p: Product) => {
       setProduct(p);
       const variant = resolveVariant(p, "");
-      setVariantId((cur) => (p.variants?.some((v) => v.id === cur) ? cur : variant?.id || ""));
+      setPicked((cur) => {
+        const kept = cur.filter((id) => p.variants?.some((v) => v.id === id));
+        return kept.length ? kept : variant?.id ? [variant.id] : [];
+      });
       setFinish((cur) => cur || p.finishes?.[0] || variant?.finish || "");
       setColor((cur) => cur || p.colors?.[0] || "");
       setLoading(false);
@@ -42,7 +46,7 @@ export default function ProductDetail() {
     setQty(1);
     setCustom({});
     setCustomError("");
-    setVariantId("");
+    setPicked([]);
     setFinish("");
     setColor("");
     setRelated([]);
@@ -78,12 +82,15 @@ export default function ProductDetail() {
     };
   }, [slug]);
 
-  const selectedVariant = useMemo(
-    () => (product ? resolveVariant(product, variantId) : undefined),
-    [product, variantId]
+  const pickedVariants = useMemo(
+    () => (product ? (picked.length ? picked : [""]).map((id) => resolveVariant(product, id)) : []),
+    [product, picked]
   );
 
-  const unitPrice = product ? resolveProductPrice(product, variantId) : 0;
+  // Price of one of each picked option; the add button multiplies by quantity.
+  const unitPrice = product
+    ? (picked.length ? picked : [""]).reduce((sum, id) => sum + resolveProductPrice(product, id), 0)
+    : 0;
   const galleryImages = useMemo(() => {
     if (!product) return [];
     // The thumbnail is a small card-sized copy, so only fall back to it when there are no full images.
@@ -145,19 +152,34 @@ export default function ProductDetail() {
         .map(([k, v]) => [k, v.trim()])
         .filter(([, v]) => v)
     );
-    add(product, qty, {
-      ...(bundle
-        ? { bundle: "1" }
-        : {
-            variantId: selectedVariant?.id || "",
-            // A lone "PLA / Standard" option isn't a choice the customer made, so don't echo it in the cart.
-            variantLabel: variantChoices.length > 1 ? selectedVariant?.label || "" : "",
-          }),
-      finish,
-      color,
-      ...filled,
+    const lines = bundle ? [undefined] : pickedVariants;
+    for (const variant of lines) {
+      add(product, qty, {
+        ...(bundle
+          ? { bundle: "1" }
+          : {
+              variantId: variant?.id || "",
+              // A lone "PLA / Standard" option isn't a choice the customer made, so don't echo it in the cart.
+              variantLabel: variantChoices.length > 1 ? variant?.label || "" : "",
+            }),
+        finish,
+        color,
+        ...filled,
+      });
+    }
+  };
+
+  const isWhole = (label: string) => /whole|full set|complete/i.test(label);
+  const togglePick = (id: string) => {
+    const label = variantChoices.find((v) => v.id === id)?.label || "";
+    setPicked((cur) => {
+      if (cur.includes(id)) return cur.length > 1 ? cur.filter((x) => x !== id) : cur;
+      // The whole set replaces single pieces, and a single piece replaces the whole set.
+      if (isWhole(label)) return [id];
+      return [...cur.filter((x) => !isWhole(variantChoices.find((v) => v.id === x)?.label || "")), id];
     });
   };
+  const pickLabel = picked.length > 1 ? `${picked.length} pieces` : "";
 
   const waCustom = whatsappHref(`Hi Toying Idea — I’d like a custom version of ${product.name}.`);
 
@@ -178,11 +200,13 @@ export default function ProductDetail() {
       </div>
 
       <div className="mx-auto mt-5 grid max-w-7xl gap-8 px-4 sm:px-5 md:mt-6 md:grid-cols-2 md:gap-10 md:px-8">
-        <div>
+        <div className="md:sticky md:top-24 md:self-start">
           {galleryImages.length > 0 ? (
-            <ProductGallery images={galleryImages} alt={product.name} />
+            <div className={`rounded-[28px] p-2 sm:p-2.5 md:w-fit ${productTint(product.slug)}`}>
+              <ProductGallery images={galleryImages} alt={product.name} rounded="rounded-[20px]" />
+            </div>
           ) : (
-            <div className="aspect-square overflow-hidden rounded-3xl border border-line bg-[#F3EEE6]">
+            <div className="aspect-square overflow-hidden rounded-[28px] bg-cream-200">
               <img
                 src={resolveProductImage(product, 900)}
                 alt={product.name}
@@ -204,7 +228,7 @@ export default function ProductDetail() {
               ))}
             </div>
           )}
-          <h1 className="font-display text-[2rem] font-semibold leading-[0.95] tracking-[-0.045em] text-ink sm:text-4xl md:text-5xl">
+          <h1 className="text-balance font-display text-[1.9rem] font-semibold leading-[1.02] tracking-[-0.02em] text-ink sm:text-4xl lg:text-[2.75rem]">
             {product.name}
           </h1>
           {(product.reviewCount ?? 0) > 0 && product.rating != null && (
@@ -222,7 +246,8 @@ export default function ProductDetail() {
           )}
 
           <div className="mt-5 flex items-baseline gap-3">
-            <span className="font-display text-3xl font-bold text-ink">{formatINR(unitPrice)}</span>
+            <span className="font-display text-3xl font-bold tabular-nums text-ink">{formatINR(unitPrice)}</span>
+            {pickLabel ? <span className="text-sm text-muted">for {pickLabel}</span> : null}
             {product.compareAtPrice ? (
               <span className="text-lg text-muted line-through">{formatINR(product.compareAtPrice)}</span>
             ) : null}
@@ -256,27 +281,35 @@ export default function ProductDetail() {
           )}
 
           {!bundle && variantChoices.length > 1 && (
-            <div className="mt-6">
-              <span className="text-sm font-medium text-muted">Option</span>
+            <fieldset className="mt-6">
+              <legend className="font-display text-lg font-semibold text-ink">Pick one or more</legend>
               <div className="mt-2 flex flex-wrap gap-2">
-                {variantChoices.map((v) => (
+                {variantChoices.map((v) => {
+                  const on = picked.includes(v.id);
+                  return (
                     <button
                       key={v.id}
-                      onClick={() => setVariantId(v.id)}
-                      className={`rounded-full border px-4 py-1.5 text-sm transition-colors ${
-                        variantId === v.id
-                          ? "border-clay bg-clay text-white"
-                          : "border-line text-muted hover:border-clay/40"
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => togglePick(v.id)}
+                      className={`inline-flex items-center gap-2 rounded-full py-2 pl-2.5 pr-4 text-sm font-semibold transition-colors ${
+                        on ? "bg-ink text-cream" : "bg-cream-200 text-ink hover:bg-tint-gold"
                       }`}
                     >
-                      {v.label}
-                      <span className={`ml-1 ${variantId === v.id ? "text-white/80" : "text-muted"}`}>
-                        · {formatINR(v.price.amount)}
+                      <span className={`grid h-5 w-5 place-items-center rounded-full ${on ? "bg-clay text-[#1f1a17]" : "bg-elevated"}`} aria-hidden>
+                        {on ? (
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M20 6 9 17l-5-5" />
+                          </svg>
+                        ) : null}
                       </span>
+                      {v.label}
+                      <span className={`tabular-nums ${on ? "text-cream/75" : "text-muted"}`}>{formatINR(v.price.amount)}</span>
                     </button>
-                  ))}
+                  );
+                })}
               </div>
-            </div>
+            </fieldset>
           )}
 
           {product.finishes && product.finishes.length > 0 && !product.variants?.length && (
@@ -288,7 +321,7 @@ export default function ProductDetail() {
                     key={f}
                     onClick={() => setFinish(f)}
                     className={`rounded-full border px-4 py-1.5 text-sm transition-colors ${
-                      finish === f ? "border-clay bg-clay text-white" : "border-line text-muted hover:border-clay/40"
+                      finish === f ? "border-clay bg-clay text-[#1f1a17]" : "border-line text-muted hover:border-clay/40"
                     }`}
                   >
                     {f}
@@ -307,7 +340,7 @@ export default function ProductDetail() {
                     key={c}
                     onClick={() => setColor(c)}
                     className={`rounded-full border px-4 py-1.5 text-sm transition-colors ${
-                      color === c ? "border-clay bg-clay text-white" : "border-line text-muted hover:border-clay/40"
+                      color === c ? "border-clay bg-clay text-[#1f1a17]" : "border-line text-muted hover:border-clay/40"
                     }`}
                   >
                     {c}
@@ -373,9 +406,16 @@ export default function ProductDetail() {
               <button onClick={() => setQty((q) => q + 1)} className="px-4 py-2.5 text-muted hover:text-ink">+</button>
             </div>
             <Button onClick={onAdd} size="lg" className="flex-1">
-              Add to cart · {formatINR(unitPrice * qty)}
+              {pickLabel ? `Add ${pickLabel}` : "Add to cart"} · {formatINR(unitPrice * qty)}
             </Button>
           </div>
+
+          <Link
+            to={`/pyot?product=${encodeURIComponent(product.slug)}`}
+            className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-ink underline decoration-clay decoration-2 underline-offset-4 hover:text-clay"
+          >
+            Want it bigger, in other colours, or in bulk? Customise this piece
+          </Link>
 
           <div className="mt-6">
             <h2 className="text-sm font-medium text-ink">Specifications</h2>
@@ -446,7 +486,7 @@ export default function ProductDetail() {
       {related.length > 0 && (
         <div className="mx-auto mt-16 max-w-7xl px-4 sm:mt-20 sm:px-5 md:px-8">
           <h2 className="mb-6 font-display text-2xl font-semibold tracking-[-0.04em] text-ink sm:text-3xl">More in this category</h2>
-          <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 md:grid-cols-4">
+          <div className={PRODUCT_GRID}>
             {related.map((p) => (
               <ProductCard key={p.slug} product={p} />
             ))}

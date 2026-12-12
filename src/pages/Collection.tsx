@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import type { Product } from "../lib/types";
 import { filterCatalog, loadCatalog } from "../lib/catalog";
-import { ProductCard, ProductGridSkeleton } from "../components/ProductCard";
+import { ProductCard, ProductGridSkeleton, PRODUCT_GRID } from "../components/ProductCard";
 import { Button } from "../components/ui";
 import { CATALOG_CATEGORIES, getCategory, listQueryForCategory, productMatchesCategory } from "../lib/categories";
 import { formatINR } from "../lib/format";
@@ -68,8 +68,8 @@ export default function Collection() {
 
   return (
     <div className="pb-16">
-      <section className="border-b border-line bg-wash-mix">
-        <div className="mx-auto grid max-w-7xl items-center gap-6 px-4 py-8 sm:px-5 md:grid-cols-[1.1fr_1fr] md:gap-10 md:px-8 md:py-12">
+      <section className="wave-b bg-tint-gold">
+        <div className="mx-auto grid max-w-7xl items-center gap-6 px-4 pb-8 pt-8 sm:px-5 md:grid-cols-[1.1fr_1fr] md:gap-10 md:px-8 md:pb-12 md:pt-12">
           <div>
             <nav className="text-sm text-muted">
               <Link to="/shop" className="hover:text-clay">
@@ -78,7 +78,7 @@ export default function Collection() {
               <span className="px-2">/</span>
               <span className="text-ink">{cat.label}</span>
             </nav>
-            <h1 className="mt-4 max-w-3xl font-card text-[2.5rem] font-semibold leading-[0.95] tracking-[-0.03em] text-ink sm:text-5xl md:text-6xl">
+            <h1 className="mt-4 max-w-3xl font-display text-[2.75rem] font-semibold leading-[0.95] tracking-[-0.02em] text-ink sm:text-5xl md:text-6xl">
               {cat.label}
             </h1>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-muted md:text-lg">{cat.description}</p>
@@ -86,7 +86,7 @@ export default function Collection() {
               {loading ? "Loading pieces…" : `${sorted.length} pieces${from != null ? ` · from ${formatINR(from)}` : ""}`}
             </p>
           </div>
-          <div className="aspect-[16/9] overflow-hidden rounded-2xl shadow-[0_18px_40px_-18px_rgba(32,33,36,0.35)] md:aspect-[4/3]">
+          <div className="aspect-[16/9] overflow-hidden rounded-[28px] shadow-[0_18px_40px_-18px_rgba(31,26,23,0.45)] md:aspect-[4/3]">
             <img src={cat.cover} alt="" width={960} height={720} decoding="async" fetchPriority="high" className="h-full w-full object-cover" />
           </div>
         </div>
@@ -99,8 +99,8 @@ export default function Collection() {
               <Link
                 key={c.id}
                 to={c.href}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium ${
-                  c.id === cat.id ? "bg-clay text-white" : "border border-line bg-ink/5 text-muted hover:text-ink"
+                className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+                  c.id === cat.id ? "bg-ink text-cream" : "bg-cream-200 text-ink hover:bg-tint-gold"
                 }`}
               >
                 {c.label}
@@ -114,7 +114,7 @@ export default function Collection() {
               next.set("sort", e.target.value);
               setParams(next, { replace: true });
             }}
-            className="w-full rounded-full border border-line bg-ink/5 px-3 py-1.5 text-sm text-ink outline-none focus:border-clay sm:w-auto"
+            className="w-full rounded-full border-0 bg-cream-200 px-4 py-2 text-sm font-semibold text-ink outline-none focus:ring-2 focus:ring-clay sm:w-auto"
             aria-label="Sort products"
           >
             {SORTS.map((s) => (
@@ -137,9 +137,9 @@ export default function Collection() {
             </Button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10 md:grid-cols-3 lg:grid-cols-4">
+          <div className={PRODUCT_GRID}>
             {sorted.map((p, i) => (
-              <ProductCard key={p.slug} product={p} priority={i < 4} />
+              <ProductCard key={p.slug} product={p} priority={i < 4} showCategory={false} />
             ))}
           </div>
         )}

@@ -1,24 +1,27 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
-import type { TrackedOrder } from "../lib/types";
+import type { TrackedOrder, TrackStep } from "../lib/types";
 import { Button, Input, Spinner } from "../components/ui";
-import { PageHeader } from "../components/Layout";
+import { readLastOrder } from "../lib/last-order";
+import { whatsappHref } from "../lib/site";
 
-const STEPS: { id: TrackedOrder["step"]; label: string }[] = [
-  { id: "placed", label: "Placed" },
-  { id: "confirmed", label: "Confirmed" },
-  { id: "printing", label: "Preparing" },
-  { id: "shipped", label: "Shipped" },
-  { id: "delivered", label: "Delivered" },
+const STEPS: { id: TrackStep; label: string; short: string; text: string }[] = [
+  { id: "placed", label: "Order placed", short: "Placed", text: "We have your order." },
+  { id: "confirmed", label: "Confirmed", short: "Confirmed", text: "Checked and queued for making." },
+  { id: "printing", label: "Being made", short: "Making", text: "Printed, cleaned up and packed by hand." },
+  { id: "shipped", label: "Shipped", short: "Shipped", text: "Handed to the courier." },
+  { id: "delivered", label: "Delivered", short: "Delivered", text: "At your door." },
 ];
 
-function formatLabel(value: string) {
-  return value
-    .replace(/_/g, " ")
-    .toLowerCase()
-    .replace(/\b\w/g, (c) => c.toUpperCase());
-}
+const HEADLINE: Record<TrackStep, string> = {
+  placed: "Order received",
+  confirmed: "Confirmed and in the queue",
+  printing: "Being made",
+  shipped: "On its way",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+};
 
 function withTiPrefix(raw: string): string {
   const upper = raw.toUpperCase().replace(/\s+/g, "");
@@ -29,22 +32,205 @@ function withTiPrefix(raw: string): string {
   return bare;
 }
 
+const when = (iso?: string) =>
+  iso
+    ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
+    : "";
+
+const day = (iso?: string) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return isNaN(+d) ? iso : d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+};
+
+/** Latest time each step was reached; "placed" falls back to the order date. */
+function stepTimes(order: TrackedOrder): Partial<Record<TrackStep, string>> {
+  const out: Partial<Record<TrackStep, string>> = { placed: order.processedAt };
+  for (const h of order.history || []) if (h.step !== "placed") out[h.step] = h.at;
+  return out;
+}
+
+function Check() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  );
+}
+
+function Result({ order, onReset }: { order: TrackedOrder; onReset: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const cancelled = order.step === "cancelled";
+  const active = STEPS.findIndex((s) => s.id === order.step);
+  const times = stepTimes(order);
+  const ship = order.fulfillments[0];
+  const wa = whatsappHref(`Hi Toying Idea, I have a question about order ${order.orderNumber}.`);
+
+  const sub = cancelled
+    ? "This order was cancelled. Message us if that is a surprise."
+    : order.step === "delivered"
+      ? `Delivered ${when(times.delivered)}.`
+      : order.estimatedDelivery
+        ? `Expected by ${day(order.estimatedDelivery)}`
+        : order.step === "shipped"
+          ? "Usually 3–6 days from dispatch."
+          : "Made to order, then shipped. Usually 7–10 days in all.";
+
+  const copy = async () => {
+    if (!ship?.number) return;
+    try {
+      await navigator.clipboard.writeText(ship.number);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      /* clipboard blocked; the number is visible to copy by hand */
+    }
+  };
+
+  return (
+    <div className="space-y-4" aria-live="polite">
+      <section className={`rounded-[28px] p-6 sm:p-8 ${cancelled ? "bg-cream-200" : order.step === "delivered" ? "bg-tint-teal" : "bg-tint-gold"}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+          <span className="font-semibold tabular-nums text-ink">{order.orderNumber}</span>
+          {order.destination ? <span>To {order.destination}</span> : null}
+        </div>
+        <h2 className="mt-4 text-balance font-display text-4xl font-semibold leading-none text-ink sm:text-5xl">
+          {HEADLINE[order.step]}
+        </h2>
+        <p className="mt-2 text-lg text-ink/75">{sub}</p>
+
+        {!cancelled && (
+          <div className="mt-7" aria-hidden>
+            <div className="relative h-2 rounded-full bg-[#1f1a17]/10">
+              <div
+                className="absolute inset-y-0 left-0 rounded-full bg-clay transition-[width] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                style={{ width: `${(Math.max(active, 0) / (STEPS.length - 1)) * 100}%` }}
+              />
+            </div>
+            <div className="mt-2 flex justify-between gap-1 text-[11px] font-semibold text-muted sm:text-xs">
+              {STEPS.map((s, i) => (
+                <span key={s.id} className={i <= active ? "text-ink" : ""}>
+                  {s.short}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {ship && (ship.number || ship.url) ? (
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-[22px] bg-elevated p-5 ring-1 ring-line">
+          <div>
+            <p className="text-sm text-muted">{ship.carrier || "Courier"} tracking number</p>
+            {ship.number ? (
+              <button onClick={copy} className="mt-0.5 font-display text-xl font-semibold tabular-nums text-ink hover:text-clay" title="Copy">
+                {ship.number} <span className="ml-1 text-sm font-medium text-muted">{copied ? "Copied" : "Copy"}</span>
+              </button>
+            ) : null}
+          </div>
+          {ship.url ? (
+            <a
+              href={ship.url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center rounded-full bg-ink px-5 py-3 text-sm font-semibold text-cream hover:bg-ink/90"
+            >
+              Live courier updates
+            </a>
+          ) : null}
+        </section>
+      ) : null}
+
+      {!cancelled && (
+        <section className="rounded-[22px] bg-elevated p-5 ring-1 ring-line sm:p-6">
+          <h3 className="font-display text-lg font-semibold text-ink">Journey</h3>
+          <ol className="mt-4">
+            {STEPS.map((s, i) => {
+              const done = i <= active;
+              const current = i === active;
+              return (
+                <li key={s.id} className="relative flex gap-4 pb-6 last:pb-0">
+                  {i < STEPS.length - 1 ? (
+                    <span className={`absolute left-[13px] top-7 h-[calc(100%-1.75rem)] w-0.5 ${i < active ? "bg-clay" : "bg-line"}`} aria-hidden />
+                  ) : null}
+                  <span
+                    className={`relative grid h-7 w-7 shrink-0 place-items-center rounded-full ${
+                      done ? "bg-clay text-[#1f1a17]" : "bg-cream-200 text-muted"
+                    } ${current ? "ring-4 ring-clay/25" : ""}`}
+                  >
+                    {done ? <Check /> : <span className="h-2 w-2 rounded-full bg-current" />}
+                  </span>
+                  <div className="min-w-0 pt-0.5">
+                    <p className={`font-semibold ${done ? "text-ink" : "text-muted"}`}>
+                      {s.label}
+                      {done && times[s.id] ? (
+                        <span className="ml-2 text-sm font-normal tabular-nums text-muted">{when(times[s.id])}</span>
+                      ) : null}
+                    </p>
+                    <p className="text-sm text-muted">{s.text}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
+
+      <section className="rounded-[22px] bg-elevated p-5 ring-1 ring-line sm:p-6">
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="font-display text-lg font-semibold text-ink">In this order</h3>
+          <span className="text-sm text-muted">{order.financialStatus === "paid" ? "Paid" : "Cash on delivery"}</span>
+        </div>
+        <ul className="mt-3 divide-y divide-line text-sm">
+          {order.items.map((it, i) => (
+            <li key={i} className="flex justify-between gap-3 py-2.5">
+              <span className="text-ink">{it.title}</span>
+              <span className="shrink-0 tabular-nums text-muted">×{it.quantity}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <div className="flex flex-wrap gap-3">
+        {wa ? (
+          <a
+            href={wa}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center rounded-full bg-[#25D366] px-5 py-3 text-sm font-semibold text-[#08311a] hover:brightness-95"
+          >
+            Ask about this order
+          </a>
+        ) : (
+          <Button to="/contact" variant="secondary">Ask about this order</Button>
+        )}
+        <button onClick={onReset} className="rounded-full bg-cream-200 px-5 py-3 text-sm font-semibold text-ink hover:bg-tint-gold">
+          Track another order
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function TrackOrder() {
   const [params] = useSearchParams();
-  const [orderNumber, setOrderNumber] = useState(() => withTiPrefix(params.get("order") || "TI"));
-  const [contact, setContact] = useState(params.get("email") || params.get("phone") || params.get("contact") || "");
+  const last = readLastOrder();
+  const [orderNumber, setOrderNumber] = useState(() => withTiPrefix(params.get("order") || last?.orderNumber || "TI"));
+  const [contact, setContact] = useState(
+    params.get("email") || params.get("phone") || params.get("contact") || last?.customer?.email || last?.customer?.phone || ""
+  );
   const [order, setOrder] = useState<TrackedOrder | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   const lookup = async (number: string, contactValue: string) => {
     setError("");
-    setOrder(null);
     setLoading(true);
     try {
       const { order: result } = await api.orders.trackPublic(withTiPrefix(number).trim(), contactValue.trim());
       setOrder(result);
     } catch (err) {
+      setOrder(null);
       setError(err instanceof Error ? err.message : "Order not found.");
     } finally {
       setLoading(false);
@@ -62,158 +248,72 @@ export default function TrackOrder() {
     lookup(normalized, contact);
   };
 
+  // Open straight on the result when the link (or this tab's last order) already says which order.
   useEffect(() => {
-    const initialOrder = params.get("order") || "";
-    const initialContact = params.get("email") || params.get("phone") || params.get("contact") || "";
-    if (initialOrder && initialContact) {
-      lookup(initialOrder, initialContact);
-    }
+    const o = params.get("order") || last?.orderNumber || "";
+    const c = params.get("email") || params.get("phone") || params.get("contact") || last?.customer?.email || last?.customer?.phone || "";
+    if (o && c) lookup(o, c);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
 
-  const activeStep = order ? STEPS.findIndex((s) => s.id === order.step) : -1;
-  const cancelled = order?.step === "cancelled";
-
   return (
-    <div className="pb-20">
-      <PageHeader
-        title="Track your order"
-        subtitle="Order number plus the email or phone you used at checkout."
-      />
+    <div className="mx-auto max-w-2xl px-4 pb-20 pt-8 sm:px-5 sm:pt-12">
+      {order ? (
+        <Result
+          order={order}
+          onReset={() => {
+            setOrder(null);
+            setOrderNumber("TI");
+            setContact("");
+          }}
+        />
+      ) : (
+        <>
+          <h1 className="font-display text-4xl font-semibold text-ink sm:text-5xl">Where's my order?</h1>
+          <p className="mt-2 text-lg text-muted">Your order number is in the confirmation email, and starts with TI.</p>
 
-      <div className="mx-auto mt-6 max-w-xl space-y-6 px-4 sm:px-5 md:px-8">
-        <form onSubmit={onSubmit} className="space-y-4 rounded-3xl border border-line bg-elevated p-5 sm:p-6">
-          <Input
-            label="Order number"
-            placeholder="TI1005"
-            value={orderNumber}
-            onChange={(e) => setOrderNumber(withTiPrefix(e.target.value))}
-            onFocus={(e) => {
-              const el = e.currentTarget;
-              if (el.value === "TI") {
-                requestAnimationFrame(() => el.setSelectionRange(2, 2));
-              }
-            }}
-            autoComplete="off"
-            required
-          />
-          <Input
-            label="Email or phone from checkout"
-            placeholder="you@email.com or 10-digit mobile"
-            value={contact}
-            onChange={(e) => setContact(e.target.value)}
-            autoComplete="username"
-            required
-          />
-          <Button className="w-full" disabled={loading}>
-            {loading ? (
-              <span className="inline-flex items-center gap-2">
-                <Spinner className="h-4 w-4" /> Looking…
-              </span>
-            ) : (
-              "Find my order"
-            )}
-          </Button>
-        </form>
+          <form onSubmit={onSubmit} className="mt-6 space-y-4 rounded-[28px] bg-tint-gold p-5 sm:p-7">
+            <Input
+              label="Order number"
+              placeholder="TI1005"
+              value={orderNumber}
+              onChange={(e) => setOrderNumber(withTiPrefix(e.target.value))}
+              onFocus={(e) => {
+                const el = e.currentTarget;
+                if (el.value === "TI") requestAnimationFrame(() => el.setSelectionRange(2, 2));
+              }}
+              autoComplete="off"
+              required
+            />
+            <Input
+              label="Email or phone used at checkout"
+              placeholder="you@email.com or 10-digit mobile"
+              value={contact}
+              onChange={(e) => setContact(e.target.value)}
+              autoComplete="email"
+              required
+            />
+            {error && <p className="rounded-xl bg-[#fff8ef] px-4 py-3 text-sm font-medium text-clay-deep" role="alert">{error}</p>}
+            <Button className="w-full" size="lg" disabled={loading}>
+              {loading ? (
+                <span className="inline-flex items-center gap-2">
+                  <Spinner className="h-4 w-4" /> Finding your order…
+                </span>
+              ) : (
+                "Track order"
+              )}
+            </Button>
+          </form>
 
-        {error && <p className="rounded-xl bg-clay/10 px-4 py-3 text-sm text-clay-deep">{error}</p>}
-
-        {order && (
-          <div className="rounded-3xl border border-clay/30 bg-elevated p-5 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="text-sm text-muted">Order</p>
-                <p className="font-display text-2xl font-bold text-ink">{order.orderNumber}</p>
-                {order.processedAt && (
-                  <p className="mt-1 text-xs text-muted">
-                    Placed {new Date(order.processedAt).toLocaleString("en-IN")}
-                  </p>
-                )}
-              </div>
-              <div className="text-right text-sm">
-                <p className="text-muted">Payment</p>
-                <p className="font-medium text-ink">{formatLabel(order.financialStatus)}</p>
-                <p className="mt-2 text-muted">Status</p>
-                <p className="font-medium text-ink">{formatLabel(order.fulfillmentStatus)}</p>
-              </div>
-            </div>
-
-            {!cancelled && (
-              <ol className="mt-8 flex flex-wrap gap-2">
-                {STEPS.map((s, i) => {
-                  const done = activeStep >= i;
-                  return (
-                    <li
-                      key={s.id}
-                      className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
-                        done ? "bg-teal text-white" : "bg-ink/5 text-muted"
-                      }`}
-                    >
-                      {s.label}
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
-
-            {cancelled && (
-              <p className="mt-6 rounded-xl bg-clay/10 px-4 py-3 text-sm text-clay-deep">This order was cancelled.</p>
-            )}
-
-            {order.fulfillments.length > 0 && (
-              <div className="mt-8 border-t border-line pt-6">
-                <h3 className="font-display text-lg font-bold text-ink">Shipping</h3>
-                <ul className="mt-3 space-y-3">
-                  {order.fulfillments.map((f, i) => (
-                    <li key={i} className="rounded-2xl border border-line bg-ink/5 px-4 py-3 text-sm">
-                      <p className="font-medium text-ink">{formatLabel(f.status)}</p>
-                      {(f.carrier || f.number) && (
-                        <p className="mt-1 text-muted">{[f.carrier, f.number].filter(Boolean).join(" · ")}</p>
-                      )}
-                      {f.url && (
-                        <a
-                          href={f.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-2 inline-block font-semibold text-clay-deep underline"
-                        >
-                          Open carrier tracking
-                        </a>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            <div className="mt-8 border-t border-line pt-6">
-              <h3 className="font-display text-lg font-bold text-ink">Items</h3>
-              <ul className="mt-3 space-y-2 text-sm">
-                {order.items.map((it, i) => (
-                  <li key={i} className="flex justify-between gap-3 text-muted">
-                    <span>{it.title}</span>
-                    <span className="shrink-0 font-medium text-ink">×{it.quantity}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="mt-8">
-              <Button to="/contact" variant="secondary">
-                Need help?
-              </Button>
-            </div>
-          </div>
-        )}
-
-        <p className="text-center text-sm text-muted">
-          Can’t find it?{" "}
-          <Link to="/contact" className="font-semibold text-clay hover:underline">
-            Contact us
-          </Link>{" "}
-          with your order number.
-        </p>
-      </div>
+          <p className="mt-6 text-center text-sm text-muted">
+            Lost the number?{" "}
+            <Link to="/contact" className="font-semibold text-clay hover:underline">
+              Message us
+            </Link>{" "}
+            with your name and phone.
+          </p>
+        </>
+      )}
     </div>
   );
 }

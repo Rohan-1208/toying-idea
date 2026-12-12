@@ -16,6 +16,12 @@ export default {
         line: "var(--line)",
         elevated: "var(--elevated)",
         scrim: "var(--scrim)",
+        // Brick tints: the three logo colours as soft surfaces for tiles and bands.
+        tint: {
+          clay: "var(--tint-clay)",
+          gold: "var(--tint-gold)",
+          teal: "var(--tint-teal)",
+        },
         clay: {
           DEFAULT: "#FF6B21",
           light: "#FF8A4C",
@@ -32,9 +38,10 @@ export default {
         },
       },
       fontFamily: {
-        display: ['"Bricolage Grotesque"', "system-ui", "sans-serif"],
+        // One rounded display voice for every heading and price; DM Sans for reading.
+        display: ['"Fredoka"', "system-ui", "sans-serif"],
+        card: ['"Fredoka"', "system-ui", "sans-serif"],
         sans: ['"DM Sans"', "system-ui", "sans-serif"],
-        card: ['"Cormorant Garamond"', "Georgia", "serif"],
       },
       letterSpacing: {
         tightish: "-0.02em",

@@ -136,8 +136,14 @@ export interface TrackedOrder {
     url?: string;
     createdAt?: string;
   }>;
-  step: "placed" | "confirmed" | "printing" | "shipped" | "delivered" | "cancelled";
+  step: TrackStep;
+  history?: Array<{ step: TrackStep; at: string }>;
+  estimatedDelivery?: string;
+  destination?: string;
+  customerName?: string;
 }
+
+export type TrackStep = "placed" | "confirmed" | "printing" | "shipped" | "delivered" | "cancelled";
 
 export type InquiryType = "pyot" | "gifting" | "contact";
 

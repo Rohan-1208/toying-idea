@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import type { Product } from "../lib/types";
 import { filterCatalog, loadCatalog } from "../lib/catalog";
-import { ProductCard, ProductGridSkeleton } from "../components/ProductCard";
+import { ProductCard, ProductGridSkeleton, PRODUCT_GRID } from "../components/ProductCard";
 import { CategoryTile } from "../components/CategoryTile";
 import {
   CATALOG_CATEGORIES,
@@ -97,9 +97,9 @@ export default function Shop() {
 
   return (
     <div className="pb-20">
-      <section className="border-b border-line bg-wash-mix">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 py-5 sm:px-5 md:px-8 md:py-6">
-          <h1 className="font-card text-3xl font-semibold tracking-[-0.02em] text-ink md:text-4xl">
+      <section className="wave-b bg-tint-gold">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 pt-6 sm:px-5 md:px-8 md:pt-8">
+          <h1 className="font-display text-4xl font-semibold tracking-[-0.02em] text-ink md:text-5xl">
             {q ? (
               <>
                 Results for <span className="text-clay">“{q}”</span>
@@ -109,15 +109,13 @@ export default function Shop() {
             )}
           </h1>
           <p className="text-sm tabular-nums text-muted" aria-live="polite">
-            {loading ? "Loading…" : `${sorted.length} ${q ? (sorted.length === 1 ? "match" : "matches") : "pieces, printed to order"}`}
+            {loading ? "Loading…" : `${sorted.length} ${q ? (sorted.length === 1 ? "match" : "matches") : "pieces, made to order"}`}
           </p>
         </div>
-      </section>
 
-      {/* Category lane — homepage-adjacent visual anchors */}
+      {/* Category lane, inside the same header band. */}
       {!q ? (
-        <section className="border-b border-line bg-wash-clay">
-          <div className="mx-auto max-w-7xl px-4 py-4 sm:px-5 md:px-8 md:py-5">
+          <div className="mx-auto max-w-7xl px-4 pb-6 pt-5 sm:px-5 md:px-8">
             <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-5 sm:px-5 lg:mx-0 lg:grid lg:grid-cols-6 lg:overflow-visible lg:px-0 lg:pb-0 [&::-webkit-scrollbar]:hidden">
               {browseCategories.map((cat) => (
                 <div key={cat.id} className="w-[11.5rem] shrink-0 snap-start sm:w-[13rem] lg:w-auto">
@@ -126,19 +124,21 @@ export default function Shop() {
               ))}
             </div>
           </div>
-        </section>
-      ) : null}
+      ) : (
+        <div className="h-6" />
+      )}
+      </section>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-5 md:px-8">
         {/* Filters */}
-        <div className="sticky top-16 z-30 -mx-4 mb-8 border-b border-line bg-cream/95 px-4 py-3 backdrop-blur-md sm:-mx-5 sm:px-5 md:mx-0 md:mt-8 md:rounded-2xl md:border md:px-5 md:py-3.5">
+        <div className="sticky top-16 z-30 -mx-4 mb-6 mt-2 bg-cream/95 px-4 py-3 backdrop-blur-md sm:top-[4.5rem] sm:-mx-5 sm:px-5 md:mx-0 md:mt-4 md:rounded-[22px] md:px-4">
           <div className="flex items-center gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0">
             {SHOP_FILTERS.map((c) =>
               c.id ? (
                 <Link
                   key={c.id}
                   to={getCategory(c.id)?.href || `/collections/${c.id}`}
-                  className="shrink-0 rounded-full border border-line bg-cream px-3.5 py-1.5 text-sm font-medium text-muted transition hover:border-clay/40 hover:bg-white hover:text-ink"
+                  className="shrink-0 rounded-full bg-cream-200 px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-tint-gold"
                 >
                   {c.label}
                 </Link>
@@ -149,10 +149,8 @@ export default function Shop() {
                   onClick={() =>
                     setParams(new URLSearchParams(sort !== "-createdAt" ? { sort } : {}), { replace: true })
                   }
-                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
-                    !q
-                      ? "bg-clay text-white shadow-sm shadow-clay/25"
-                      : "border border-line bg-cream text-muted hover:border-clay/40 hover:text-ink"
+                  className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+                    !q ? "bg-ink text-cream" : "bg-cream-200 text-ink hover:bg-tint-gold"
                   }`}
                 >
                   {c.label}
@@ -178,7 +176,7 @@ export default function Shop() {
                   }}
                   type="search"
                   placeholder="Search the shelf…"
-                  className="w-full rounded-full border border-line bg-cream py-2 pl-10 pr-4 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-clay focus:bg-white"
+                  className="w-full rounded-full border-0 bg-cream-200 py-2.5 pl-10 pr-4 text-sm text-ink outline-none placeholder:text-muted focus:bg-elevated focus:ring-2 focus:ring-clay"
                   aria-label="Search products"
                 />
               </label>
@@ -186,7 +184,7 @@ export default function Shop() {
             <select
               value={sort}
               onChange={(e) => update("sort", e.target.value)}
-              className="rounded-full border border-line bg-cream px-3.5 py-2 text-sm text-ink outline-none focus:border-clay focus:bg-white"
+              className="rounded-full border-0 bg-cream-200 px-4 py-2.5 text-sm font-semibold text-ink outline-none focus:ring-2 focus:ring-clay"
               aria-label="Sort products"
             >
               {SORTS.map((s) => (
@@ -227,7 +225,7 @@ export default function Shop() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-x-3 gap-y-9 sm:gap-x-5 sm:gap-y-11 md:grid-cols-3 lg:grid-cols-4">
+          <div className={PRODUCT_GRID}>
             {sorted.slice(0, shown).map((p, i) => (
               <ProductCard key={p.slug} product={p} priority={i < 4} />
             ))}
@@ -241,7 +239,7 @@ export default function Shop() {
             <button
               type="button"
               onClick={() => setShown((n) => n + PAGE)}
-              className="rounded-full border border-line bg-elevated px-6 py-3 text-sm font-semibold text-ink transition hover:border-clay hover:text-clay"
+              className="rounded-full bg-ink px-7 py-3.5 text-sm font-semibold text-cream transition-transform hover:-translate-y-0.5"
             >
               Show {Math.min(PAGE, sorted.length - shown)} more
             </button>

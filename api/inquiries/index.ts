@@ -4,6 +4,7 @@ import { getSupabase } from "../_lib/supabase.js";
 import { mapInquiry, throwIf } from "../_lib/map.js";
 import { verifyAdmin } from "../_lib/auth.js";
 import { buildInquiryPayload, parseInquiryStatus } from "../_lib/inquiries.js";
+import { resolveDataImages } from "../_lib/data-images.js";
 
 export default withApi(async (req: VercelRequest, res: VercelResponse) => {
   const sb = getSupabase();
@@ -59,6 +60,12 @@ export default withApi(async (req: VercelRequest, res: VercelResponse) => {
   if (req.method === "POST") {
     const body = readBody<Record<string, unknown>>(req);
     const payload = buildInquiryPayload(body);
+    // Reference photos: upload them and keep links, never raw image data, in the row.
+    const details = (payload.details || {}) as Record<string, unknown>;
+    if ("images" in details) {
+      details.referenceImages = await resolveDataImages(details.images, "inquiry");
+      delete details.images;
+    }
     const { data, error } = await sb
       .from("inquiries")
       .insert({

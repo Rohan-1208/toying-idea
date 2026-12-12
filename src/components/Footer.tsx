@@ -19,7 +19,7 @@ function IconLink({
       rel={href.startsWith("mailto:") ? undefined : "noreferrer"}
       aria-label={label}
       title={label}
-      className="grid h-10 w-10 place-items-center rounded-full border border-line text-ink transition-colors hover:border-clay hover:text-clay"
+      className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-[#fff8ef] transition-colors hover:bg-clay"
     >
       {children}
     </a>
@@ -30,11 +30,11 @@ export function Footer() {
   const wa = whatsappHref();
 
   return (
-    <footer className="mt-20 border-t-[3px] border-clay bg-elevated text-ink">
+    <footer className="wave-t mt-16 bg-[#1f1a17] text-[#fff8ef] md:mt-24">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:gap-12 sm:px-5 sm:py-16 md:grid-cols-[1.4fr_1fr_1fr] md:px-8">
         <div>
-          <BrandLogo to="/" size="md" wordmarkClassName="text-ink" />
-          <p className="mt-5 max-w-xs text-sm leading-relaxed text-muted">
+          <BrandLogo to="/" size="lg" wordmarkClassName="text-[#fff8ef]" />
+          <p className="mt-5 max-w-xs text-sm leading-relaxed text-[#d9cdc2]">
             Small objects with a lot of personality. Pick one off the shelf of ideas, or tell us the thing you wish existed. Made in{" "}
             {SITE.madeIn}.
           </p>
@@ -68,16 +68,16 @@ export function Footer() {
         </div>
 
         <div>
-          <h2 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-clay">Shop</h2>
+          <h2 className="font-display text-lg font-semibold text-gold">Shop</h2>
           <ul className="mt-4 space-y-2.5">
             <li>
-              <Link to="/shop" className="text-sm text-muted hover:text-ink">
+              <Link to="/shop" className="text-sm text-[#d9cdc2] hover:text-[#fff8ef]">
                 All products
               </Link>
             </li>
             {CATALOG_CATEGORIES.map((c) => (
               <li key={c.id}>
-                <Link to={c.href} className="text-sm text-muted hover:text-ink">
+                <Link to={c.href} className="text-sm text-[#d9cdc2] hover:text-[#fff8ef]">
                   {c.label}
                 </Link>
               </li>
@@ -86,38 +86,33 @@ export function Footer() {
         </div>
 
         <div>
-          <h2 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-clay">Studio</h2>
+          <h2 className="font-display text-lg font-semibold text-gold">Studio</h2>
           <ul className="mt-4 space-y-2.5">
             <li>
-              <Link to="/pyot" className="text-sm text-muted hover:text-ink">
+              <Link to="/pyot" className="text-sm text-[#d9cdc2] hover:text-[#fff8ef]">
                 Custom orders
               </Link>
             </li>
             <li>
-              <Link to="/about" className="text-sm text-muted hover:text-ink">
-                Our story
-              </Link>
-            </li>
-            <li>
-              <Link to="/contact" className="text-sm text-muted hover:text-ink">
+              <Link to="/contact" className="text-sm text-[#d9cdc2] hover:text-[#fff8ef]">
                 Contact
               </Link>
             </li>
             <li>
-              <Link to="/track" className="text-sm text-muted hover:text-ink">
+              <Link to="/track" className="text-sm text-[#d9cdc2] hover:text-[#fff8ef]">
                 Track an order
               </Link>
             </li>
             <li>
-              <Link to="/careers" className="text-sm text-muted hover:text-ink">
+              <Link to="/careers" className="text-sm text-[#d9cdc2] hover:text-[#fff8ef]">
                 Careers
               </Link>
             </li>
           </ul>
         </div>
       </div>
-      <div className="border-t border-line">
-        <div className="mx-auto flex max-w-7xl px-5 py-5 text-xs text-muted md:px-8">
+      <div className="border-t border-white/10">
+        <div className="mx-auto flex max-w-7xl px-5 py-5 text-xs text-[#b8aca2] md:px-8">
           <span>
             © {new Date().getFullYear()} {SITE.name}
           </span>

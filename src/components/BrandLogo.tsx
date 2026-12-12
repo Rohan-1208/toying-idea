@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 
 const SIZES = {
-  sm: { img: 28, text: "text-base" },
-  md: { img: 36, text: "text-lg" },
-  lg: { img: 48, text: "text-xl" },
+  sm: { img: 30, text: "text-lg" },
+  md: { img: 40, text: "text-xl" },
+  lg: { img: 52, text: "text-2xl" },
 };
 
 export function BrandLogo({
@@ -32,9 +32,9 @@ export function BrandLogo({
       />
       {showWordmark && (
         <span
-          className={`whitespace-nowrap font-display font-semibold tracking-tightish ${text} ${wordmarkClassName || "text-ink"}`}
+          className={`whitespace-nowrap font-display font-bold leading-none tracking-[-0.01em] ${text} ${wordmarkClassName || "text-ink"}`}
         >
-          TOYING IDEA
+          Toying Idea
         </span>
       )}
     </>

@@ -74,8 +74,8 @@ export default function Careers() {
             </a>
           </p>
           <div className="mt-6 flex justify-center gap-3">
-            <Button to="/about" variant="secondary" className="!bg-cream-50 !text-ink">
-              About the brand
+            <Button to="/shop" variant="secondary" className="!bg-cream-50 !text-ink">
+              See what we make
             </Button>
             <Link
               to="/contact"

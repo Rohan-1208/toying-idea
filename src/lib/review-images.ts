@@ -2,11 +2,15 @@ const MAX_IMAGES = 3;
 const MAX_BYTES = 1_200_000;
 
 /** Read image files as compressed JPEG data URLs for review upload. */
-export async function filesToReviewDataUrls(files: FileList | File[]): Promise<string[]> {
-  const list = Array.from(files).filter((f) => f.type.startsWith("image/")).slice(0, MAX_IMAGES);
+export async function filesToReviewDataUrls(
+  files: FileList | File[],
+  max = MAX_IMAGES,
+  maxBytes = MAX_BYTES
+): Promise<string[]> {
+  const list = Array.from(files).filter((f) => f.type.startsWith("image/")).slice(0, max);
   const out: string[] = [];
   for (const file of list) {
-    const dataUrl = await compressImageFile(file);
+    const dataUrl = await compressImageFile(file, maxBytes);
     if (dataUrl) out.push(dataUrl);
   }
   return out;
@@ -21,13 +25,9 @@ function readAsDataUrl(file: File): Promise<string> {
   });
 }
 
-async function compressImageFile(file: File): Promise<string | null> {
+async function compressImageFile(file: File, maxBytes = MAX_BYTES): Promise<string | null> {
   const raw = await readAsDataUrl(file);
   if (!raw.startsWith("data:image/")) return null;
-  if (file.size <= MAX_BYTES && /^data:image\/(jpeg|jpg|png|webp)/i.test(raw)) {
-    // Still downscale large dimensions for upload speed.
-  }
-
   const img = await loadImage(raw);
   const maxEdge = 1400;
   const scale = Math.min(1, maxEdge / Math.max(img.width, img.height));
@@ -37,12 +37,12 @@ async function compressImageFile(file: File): Promise<string | null> {
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d");
-  if (!ctx) return raw.slice(0, MAX_BYTES * 1.4);
+  if (!ctx) return null;
   ctx.drawImage(img, 0, 0, w, h);
 
   let quality = 0.82;
   let result = canvas.toDataURL("image/jpeg", quality);
-  while (result.length > MAX_BYTES * 1.37 && quality > 0.45) {
+  while (result.length > maxBytes * 1.37 && quality > 0.45) {
     quality -= 0.1;
     result = canvas.toDataURL("image/jpeg", quality);
   }

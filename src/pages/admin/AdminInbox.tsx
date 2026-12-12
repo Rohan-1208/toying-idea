@@ -186,12 +186,7 @@ export default function AdminInbox() {
               {selected.message || "No message"}
             </div>
 
-            {selected.pyot ? (
-              <div className="rounded-lg border border-line px-3 py-2 text-sm text-muted">
-                Material: {selected.pyot.material || "—"} · Qty: {selected.pyot.quantity || "—"} · Color:{" "}
-                {selected.pyot.color || "—"}
-              </div>
-            ) : null}
+            {selected.type === "pyot" && selected.details ? <RequestDetails details={selected.details} /> : null}
 
             <AdminSelect
               label="Status"
@@ -217,6 +212,57 @@ export default function AdminInbox() {
           </div>
         ) : null}
       </DetailDrawer>
+    </div>
+  );
+}
+
+const DETAIL_LABELS: [string, string][] = [
+  ["kind", "Idea"],
+  ["product", "Shop piece"],
+  ["fileLinks", "File link"],
+  ["fileNames", "File names"],
+  ["quantity", "Quantity"],
+  ["deadline", "Needed"],
+  ["color", "Colours"],
+  ["finish", "Finish"],
+  ["material", "Material"],
+  ["budget", "Budget"],
+];
+
+/** Every answer from the custom order form, plus the customer's reference photos. */
+function RequestDetails({ details }: { details: Record<string, unknown> }) {
+  const photos = Array.isArray(details.referenceImages) ? (details.referenceImages as string[]) : [];
+  const rows = DETAIL_LABELS.filter(([k]) => typeof details[k] === "string" && (details[k] as string).trim());
+  return (
+    <div className="space-y-3">
+      <dl className="divide-y divide-line rounded-lg border border-line text-sm">
+        {rows.map(([k, label]) => {
+          const value = String(details[k]);
+          return (
+            <div key={k} className="flex gap-3 px-3 py-2">
+              <dt className="w-24 shrink-0 text-muted">{label}</dt>
+              <dd className="min-w-0 break-words text-ink">
+                {/^https?:\/\//.test(value) ? (
+                  <a href={value} target="_blank" rel="noreferrer" className="underline">
+                    {value}
+                  </a>
+                ) : (
+                  value
+                )}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+      {photos.length ? (
+        <div className="flex flex-wrap gap-2">
+          {photos.map((src) => (
+            <a key={src} href={src} target="_blank" rel="noreferrer">
+              <img src={src} alt="Customer reference" className="h-24 w-24 rounded-lg object-cover" />
+            </a>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

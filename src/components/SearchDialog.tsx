@@ -41,7 +41,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
         />
         <div className="mt-4 flex items-center justify-between text-xs text-muted">
           <span>Enter to search · Esc to close</span>
-          <button type="submit" className="rounded-full bg-clay px-4 py-2 text-sm font-semibold text-white hover:bg-clay-deep">
+          <button type="submit" className="rounded-full bg-clay px-4 py-2 text-sm font-semibold text-[#1f1a17] hover:bg-clay-deep">
             Search
           </button>
         </div>

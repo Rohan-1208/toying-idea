@@ -20,9 +20,12 @@ export function ProductGallery({
   const main = gallery[active] || gallery[0];
   const mainSrcSet = buildImageSrcSet(mainRaw, 1200);
 
+  const step = (dir: number) => setActive((i) => (i + dir + gallery.length) % gallery.length);
+
   return (
-    <>
-      <div className={`aspect-square w-full overflow-hidden bg-[#F3EEE6] ${rounded}`}>
+    // Desktop: thumbnails run down the side and the photo is capped to the screen height, so it all fits in view.
+    <div className="flex flex-col gap-3 md:flex-row-reverse md:items-start">
+      <div className={`relative aspect-square w-full overflow-hidden bg-elevated md:w-[min(calc(100svh-11rem),calc(min(100vw,80rem)/2-10rem))] ${rounded}`}>
         <img
           key={main}
           src={main}
@@ -33,19 +36,39 @@ export function ProductGallery({
           decoding="async"
           fetchPriority="high"
           sizes="(max-width: 768px) 100vw, 50vw"
-          className="h-full w-full object-cover"
+          className="h-full w-full animate-fade-in object-cover"
         />
+        {gallery.length > 1 ? (
+          <div className="absolute bottom-3 right-3 flex gap-1.5">
+            {[-1, 1].map((dir) => (
+              <button
+                key={dir}
+                type="button"
+                onClick={() => step(dir)}
+                className="grid h-10 w-10 place-items-center rounded-full bg-[#fff8ef]/90 text-[#1f1a17] shadow-sm backdrop-blur hover:bg-[#fff8ef]"
+                aria-label={dir < 0 ? "Previous photo" : "Next photo"}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden className={dir < 0 ? "rotate-180" : ""}>
+                  <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            ))}
+            <span className="grid h-10 place-items-center rounded-full bg-[#1f1a17]/80 px-3 text-xs font-semibold tabular-nums text-[#fff8ef]">
+              {active + 1}/{gallery.length}
+            </span>
+          </div>
+        ) : null}
       </div>
 
       {gallery.length > 1 && (
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-4 sm:gap-3 sm:overflow-visible sm:pb-0">
-          {thumbs.slice(0, 8).map((img, i) => (
+        <div className="flex gap-2 overflow-x-auto pb-1 md:max-h-[calc(100svh-11rem)] md:w-[4.5rem] md:shrink-0 md:flex-col md:overflow-y-auto md:overflow-x-hidden md:pb-0">
+          {thumbs.map((img, i) => (
             <button
               key={img + i}
               type="button"
               onClick={() => setActive(i)}
-              className={`aspect-square w-[4.5rem] shrink-0 overflow-hidden rounded-xl bg-cream-200 ring-2 transition-all sm:w-auto ${
-                active === i ? "ring-gold" : "ring-transparent hover:ring-ink/20"
+              className={`aspect-square w-16 shrink-0 overflow-hidden rounded-[12px] bg-elevated ring-2 ring-inset transition-all md:w-full ${
+                active === i ? "ring-clay" : "ring-transparent opacity-80 hover:opacity-100"
               }`}
               aria-label={`Show image ${i + 1}`}
               aria-pressed={active === i}
@@ -64,6 +87,6 @@ export function ProductGallery({
           ))}
         </div>
       )}
-    </>
+    </div>
   );
 }

@@ -91,6 +91,13 @@ export default withApi(async (req: VercelRequest, res: VercelResponse) => {
         : [],
       step: STEP[order.status] || "placed",
       paymentMethod: order.paymentMethod || "cod",
+      // Only the step and time of each change; admin notes stay private.
+      history: (order.statusHistory || [])
+        .filter((h) => h?.status && h.at)
+        .map((h) => ({ step: STEP[h.status] || "placed", at: h.at })),
+      estimatedDelivery: order.tracking?.estimatedDelivery || "",
+      destination: [order.shippingAddress?.city, order.shippingAddress?.pincode].filter(Boolean).join(" "),
+      customerName: (order.customer.name || "").split(" ")[0],
     },
   });
 });

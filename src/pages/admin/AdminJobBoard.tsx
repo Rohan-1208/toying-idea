@@ -1,3 +1,4 @@
+import { whatsappTo } from "../../lib/site";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, type WorkshopSettings } from "../../lib/api";
@@ -26,11 +27,7 @@ function ageDays(order: Order): number {
   return Math.floor((Date.now() - at) / 86400000);
 }
 
-function whatsappHref(phone: string, text: string): string {
-  const digits = phone.replace(/\D/g, "");
-  const number = digits.length === 10 ? `91${digits}` : digits;
-  return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
-}
+const whatsappHref = whatsappTo;
 
 function summary(order: Order): string {
   return (order.items || []).map((item) => `${item.name}${item.qty > 1 ? ` ×${item.qty}` : ""}`).join(", ") || "Order";

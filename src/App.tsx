@@ -16,7 +16,6 @@ const Checkout = lazy(() => import("./pages/Checkout"));
 const OrderConfirmed = lazy(() => import("./pages/OrderConfirmed"));
 const TrackOrder = lazy(() => import("./pages/TrackOrder"));
 const PYOT = lazy(() => import("./pages/PYOT"));
-const About = lazy(() => import("./pages/About"));
 const Contact = lazy(() => import("./pages/Contact"));
 const Careers = lazy(() => import("./pages/Careers"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -65,7 +64,7 @@ export default function App() {
                   <Route path="/order-confirmed" element={<OrderConfirmed />} />
                   <Route path="/track" element={<TrackOrder />} />
                   <Route path="/pyot" element={<PYOT />} />
-                  <Route path="/about" element={<About />} />
+                  <Route path="/about" element={<Navigate to="/" replace />} />
                   <Route path="/contact" element={<Contact />} />
                   <Route path="/careers" element={<Careers />} />
                   <Route path="/gifting" element={<Navigate to="/collections/custom-personal" replace />} />
