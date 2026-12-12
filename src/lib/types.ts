@@ -7,6 +7,8 @@ export interface ProductVariant {
   size?: string;
   inStock?: boolean;
   price: { currency: string; amount: number };
+  /** Photo of this option (one of the product's images), shown when it is picked. */
+  image?: string;
 }
 
 /** bundle = single product price (variants list what's included); variant = pick option with its own price */

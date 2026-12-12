@@ -46,7 +46,7 @@ const FAQ = [
 
 const DROPS = [
   { src: "/campaigns/f1-2026-products.jpg", cat: "f1-motorsport", product: "f1-collection", title: "The 2026 F1 drop", alt: "F1 logo stand, 2026 track map board, F1 keyrings and coasters." },
-  { src: "/campaigns/valentines-products.jpg", cat: "festive-seasonal", product: "", title: "Valentine's gifts", alt: "Hugging couple sculpture, rose, heart robots, pixel heart keyring and I-love-you card." },
+  { src: "/campaigns/valentines-products.jpg", cat: "festive-seasonal", product: "valentines-collection", title: "Valentine's gifts", alt: "Hugging couple sculpture, rose, heart robots, pixel heart keyring and I-love-you card." },
 ];
 
 const STEPS = [

@@ -1,18 +1,26 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { buildImageSrcSet, normalizeImageList, normalizeImageUrl } from "../lib/image-url";
 
 export function ProductGallery({
   images,
   alt,
   rounded = "rounded-3xl",
+  focus,
 }: {
   images: string[];
   alt: string;
   rounded?: string;
+  /** Jump to this image when it changes (e.g. the photo of the piece just picked). */
+  focus?: string;
 }) {
   const gallery = normalizeImageList(images, 1200);
   const thumbs = normalizeImageList(images, 240);
   const [active, setActive] = useState(0);
+
+  useEffect(() => {
+    const i = focus ? images.indexOf(focus) : -1;
+    if (i >= 0) setActive(i);
+  }, [focus, images]);
 
   if (!gallery.length) return null;
 

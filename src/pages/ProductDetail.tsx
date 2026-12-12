@@ -180,6 +180,8 @@ export default function ProductDetail() {
     });
   };
   const pickLabel = picked.length > 1 ? `${picked.length} pieces` : "";
+  // Show the photo of the piece picked last.
+  const focusImage = variantChoices.find((v) => v.id === picked[picked.length - 1])?.image;
 
   const waCustom = whatsappHref(`Hi Toying Idea — I’d like a custom version of ${product.name}.`);
 
@@ -203,7 +205,7 @@ export default function ProductDetail() {
         <div className="md:sticky md:top-24 md:self-start">
           {galleryImages.length > 0 ? (
             <div className={`rounded-[28px] p-2 sm:p-2.5 md:w-fit ${productTint(product.slug)}`}>
-              <ProductGallery images={galleryImages} alt={product.name} rounded="rounded-[20px]" />
+              <ProductGallery images={galleryImages} alt={product.name} rounded="rounded-[20px]" focus={focusImage} />
             </div>
           ) : (
             <div className="aspect-square overflow-hidden rounded-[28px] bg-cream-200">
