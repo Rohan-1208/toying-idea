@@ -97,7 +97,7 @@ function formToBody(form: FormState, prev?: Product | null): Partial<Product> {
     // Keep the small card thumbnail unless the lead photo changed.
     thumbnail: prev?.thumbnail && prev.images?.[0] === images[0] ? prev.thumbnail : images[0] || "",
     specs: specsFromText(form.specs),
-    customizations: fieldsFromText(form.customizations),
+    customizations: fieldsFromText(form.customizations, prev?.customizations),
     stock: Number.isFinite(stock) ? stock : 0,
     inStock: (Number.isFinite(stock) ? stock : 0) > 0,
     active: form.active,

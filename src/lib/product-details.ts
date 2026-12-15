@@ -15,6 +15,8 @@ export interface CustomizationField {
   type: CustomizationType;
   required?: boolean;
   options?: string[];
+  /** Filament colours of each option (e.g. a keyring design), shown when that option is picked. */
+  optionColors?: Record<string, string[]>;
 }
 
 type ProductLike = {
@@ -120,7 +122,7 @@ export function fieldsToText(fields?: CustomizationField[]): string {
     .join("\n");
 }
 
-export function fieldsFromText(text: string): CustomizationField[] {
+export function fieldsFromText(text: string, prev: CustomizationField[] = []): CustomizationField[] {
   return text
     .split("\n")
     .map((line) => line.split("|").map((p) => p.trim()))
@@ -131,11 +133,15 @@ export function fieldsFromText(text: string): CustomizationField[] {
         .split(",")
         .map((o) => o.trim())
         .filter(Boolean);
+      // The text form has no place for option colours, so keep the ones already stored for options that remain.
+      const old = prev.find((f) => f.label === label)?.optionColors || {};
+      const optionColors = Object.fromEntries(options.filter((o) => old[o]?.length).map((o) => [o, old[o]]));
       return {
         label,
         type: t === "choice" && !options.length ? "text" : t,
         required: /^req/i.test(req),
         ...(t === "choice" && options.length ? { options } : {}),
+        ...(Object.keys(optionColors).length ? { optionColors } : {}),
       };
     });
 }

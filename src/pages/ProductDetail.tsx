@@ -197,6 +197,13 @@ export default function ProductDetail() {
   };
   const pickLabel = picked.length > 1 ? `${picked.length} pieces` : "";
   // Show the photo of the piece picked last.
+  // Colours follow what is picked: a design with its own colours, else the picked pieces, else the product.
+  const choiceColors = choices
+    .map((f) => f.optionColors?.[custom[f.label] || ""])
+    .find((c) => c?.length);
+  const pieceColors = [...new Set(pickedVariants.flatMap((v) => v?.colors || []))];
+  const shownColors = choiceColors || (pieceColors.length ? pieceColors : product.colors || []);
+
   const focusImage =
     tiedIndex >= 0 ? galleryImages[tiedIndex] : variantChoices.find((v) => v.id === picked[picked.length - 1])?.image;
 
@@ -276,7 +283,7 @@ export default function ProductDetail() {
             ) : null}
           </div>
 
-          {product.colors && product.colors.length > 0 ? <PrintedIn colors={product.colors} /> : null}
+          {shownColors.length > 0 ? <PrintedIn colors={shownColors} /> : null}
 
 
           {bundle && includes.length > 0 && (

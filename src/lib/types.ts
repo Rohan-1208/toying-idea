@@ -7,6 +7,8 @@ export interface ProductVariant {
   size?: string;
   inStock?: boolean;
   price: { currency: string; amount: number };
+  /** Filament colours of this option, shown when it is picked. */
+  colors?: string[];
   /** Photo of this option (one of the product's images), shown when it is picked. */
   image?: string;
 }
