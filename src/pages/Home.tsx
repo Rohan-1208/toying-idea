@@ -44,7 +44,9 @@ const FAQ = [
   },
 ];
 
-const DROPS = [
+// A "wide" drop spans the whole row as a banner; the rest sit in cards below it.
+const DROPS: { src: string; cat: string; product: string; title: string; alt: string; wide?: boolean }[] = [
+  { src: "/campaigns/lighter-collection.jpg", cat: "keychains-charms", product: "lighter-collection", title: "The lighter collection", alt: "Lighter sleeves: black skull, white skull, three wise monkeys, pink floral, Hello Kitty and wavy orange.", wide: true },
   { src: "/campaigns/couple-keyrings.jpg", cat: "keychains-charms", product: "couple-keyring-collection", title: "Couple keyrings", alt: "Matching keyring pairs: yin-yang cats, bunnies, brick heart, pixel heart and heart with key." },
   { src: "/campaigns/f1-2026-products.jpg", cat: "f1-motorsport", product: "f1-collection", title: "The 2026 F1 drop", alt: "F1 logo stand, 2026 track map board, F1 keyrings and coasters." },
   { src: "/campaigns/valentines-products.jpg", cat: "festive-seasonal", product: "valentines-collection", title: "Valentine's gifts", alt: "Hugging couple sculpture, rose, heart robots, pixel heart keyring and I-love-you card." },
@@ -310,8 +312,8 @@ export default function Home() {
                 : "";
             const href = d.product ? `/product/${d.product}` : cat?.href || "/shop";
             return (
-              <Link key={d.src} to={href} className="group block overflow-hidden rounded-[22px] bg-cream-200">
-                <div className="relative aspect-[5/4] overflow-hidden">
+              <Link key={d.src} to={href} className={`group block overflow-hidden rounded-[22px] bg-cream-200 ${d.wide ? "sm:col-span-2 lg:col-span-3" : ""}`}>
+                <div className={`relative overflow-hidden ${d.wide ? "aspect-[16/10] sm:aspect-[21/9]" : "aspect-[5/4]"}`}>
                   <img
                     src={d.src}
                     alt={d.alt}
