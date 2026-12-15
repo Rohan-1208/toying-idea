@@ -44,7 +44,9 @@ const FAQ = [
   },
 ];
 
+// The first drop is a tall poster; the rest stack beside it.
 const DROPS = [
+  { src: "/campaigns/couple-keyrings.jpg", cat: "keychains-charms", product: "couple-keyring-collection", title: "Couple keyrings", alt: "Matching keyring pairs: yin-yang cats, bunnies, brick heart, pixel heart and heart with key." },
   { src: "/campaigns/f1-2026-products.jpg", cat: "f1-motorsport", product: "f1-collection", title: "The 2026 F1 drop", alt: "F1 logo stand, 2026 track map board, F1 keyrings and coasters." },
   { src: "/campaigns/valentines-products.jpg", cat: "festive-seasonal", product: "valentines-collection", title: "Valentine's gifts", alt: "Hugging couple sculpture, rose, heart robots, pixel heart keyring and I-love-you card." },
 ];
@@ -290,15 +292,18 @@ export default function Home() {
 
       {/* Current drops: the campaign artwork, as real banners. */}
       <section className="mx-auto max-w-7xl px-4 sm:px-5 md:px-8">
-        <SectionHead title="On the shelf right now" sub="Our two current drops." />
+        <SectionHead title="On the shelf right now" sub="Our current drops." />
         <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
-          {DROPS.map((d) => {
+          {DROPS.map((d, i) => {
             const cat = getCategory(d.cat);
             // A drop can point at one product (its pieces and prices) or at a whole collection.
             const item = d.product ? products.find((p) => p.slug === d.product) : undefined;
             const prices = (item?.variants || []).map((v) => v.price.amount);
+            const designs = item?.customizations?.find((f) => f.type === "choice")?.options?.length || 0;
             const meta = item
-              ? prices.length > 1
+              ? designs > 1
+                ? `${designs} designs · ${formatINR(item.price)}`
+                : prices.length > 1
                 ? `${prices.length} options · from ${formatINR(Math.min(...prices))}`
                 : formatINR(item.price)
               : cat
@@ -306,14 +311,18 @@ export default function Home() {
                 : "";
             const href = d.product ? `/product/${d.product}` : cat?.href || "/shop";
             return (
-              <Link key={d.src} to={href} className="group block overflow-hidden rounded-[22px] bg-cream-200">
-                <div className="aspect-[5/4] overflow-hidden">
+              <Link
+                key={d.src}
+                to={href}
+                className={`group flex flex-col overflow-hidden rounded-[22px] bg-cream-200 ${i === 0 ? "sm:row-span-2" : ""}`}
+              >
+                <div className={`relative overflow-hidden ${i === 0 ? "aspect-[3/4] sm:aspect-auto sm:min-h-0 sm:flex-1" : "aspect-[5/4] sm:aspect-[16/10]"}`}>
                   <img
                     src={d.src}
                     alt={d.alt}
                     loading="lazy"
                     decoding="async"
-                    className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
                   />
                 </div>
                 <div className="flex items-center justify-between gap-3 px-5 py-4">
