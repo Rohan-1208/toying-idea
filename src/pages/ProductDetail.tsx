@@ -86,6 +86,13 @@ export default function ProductDetail() {
     };
   }, [slug]);
 
+  useEffect(() => {
+    if (!product) return;
+    const n = product.images?.length || 0;
+    const t = customizationFields(product).find((f) => f.type === "choice" && n > 1 && f.options?.length === n);
+    if (t) setCustom((c) => (c[t.label] ? c : { ...c, [t.label]: t.options![0] }));
+  }, [product]);
+
   const pickedVariants = useMemo(
     () => (product ? (picked.length ? picked : [""]).map((id) => resolveVariant(product, id)) : []),
     [product, picked]
@@ -133,7 +140,11 @@ export default function ProductDetail() {
   const variantChoices = (product.variants || []).filter((v) => v.inStock !== false);
   const fields = customizationFields(product);
   // A product asks for input only when it is built to be personalised (a name, a photo...).
-  const personal = fields.some((f) => f.label !== NOTES_LABEL);
+  const personal = fields.some((f) => f.label !== NOTES_LABEL && f.type !== "choice");
+  const choices = fields.filter((f) => f.type === "choice" && f.options?.length);
+  // A choice with one option per photo (e.g. the lighter designs) is tied to the gallery both ways.
+  const tied = choices.find((f) => galleryImages.length > 1 && f.options!.length === galleryImages.length);
+  const tiedIndex = tied ? tied.options!.indexOf(custom[tied.label] || "") : -1;
   const collection = getCategory(productCategoryId(product));
   const specs = productSpecs(product);
 
@@ -186,7 +197,8 @@ export default function ProductDetail() {
   };
   const pickLabel = picked.length > 1 ? `${picked.length} pieces` : "";
   // Show the photo of the piece picked last.
-  const focusImage = variantChoices.find((v) => v.id === picked[picked.length - 1])?.image;
+  const focusImage =
+    tiedIndex >= 0 ? galleryImages[tiedIndex] : variantChoices.find((v) => v.id === picked[picked.length - 1])?.image;
 
   const paragraphs = (product.description || product.shortDescription || "")
     .split(/\n\s*\n/)
@@ -219,7 +231,13 @@ export default function ProductDetail() {
         <div className="md:sticky md:top-24 md:self-start">
           {galleryImages.length > 0 ? (
             <div className={`rounded-[28px] p-2 sm:p-2.5 md:w-fit ${productTint(product.slug)}`}>
-              <ProductGallery images={galleryImages} alt={product.name} rounded="rounded-[20px]" focus={focusImage} />
+              <ProductGallery
+                images={galleryImages}
+                alt={product.name}
+                rounded="rounded-[20px]"
+                focus={focusImage}
+                onSelect={tied ? (i) => setCustom((c) => ({ ...c, [tied.label]: tied.options![i] })) : undefined}
+              />
             </div>
           ) : (
             <div className="aspect-square overflow-hidden rounded-[28px] bg-cream-200">
@@ -328,25 +346,63 @@ export default function ProductDetail() {
           )}
 
 
-          {personal && (
-            <div id="customize" className="mt-5 space-y-3 rounded-2xl border border-line p-4">
-              <p className="text-sm font-medium text-ink">Make it yours</p>
-              {fields.map((f) => {
-                const label = `${f.label}${f.required ? " *" : " (optional)"}`;
-                const value = custom[f.label] || "";
-                const set = (v: string) => setCustom((c) => ({ ...c, [f.label]: v }));
-                if (f.type === "choice") {
-                  return (
-                    <Select key={f.label} label={label} value={value} onChange={(e) => set(e.target.value)}>
+          {choices.map((f) => {
+            const value = custom[f.label] || "";
+            const set = (v: string) => setCustom((c) => ({ ...c, [f.label]: v }));
+            const opts = f.options!;
+            const isTied = f === tied;
+            return (
+              <fieldset key={f.label} className="mt-5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <legend className="font-display text-lg font-semibold text-ink">{f.label}</legend>
+                  {value ? <span className="text-sm text-muted">{value}</span> : null}
+                </div>
+                {opts.length > 10 ? (
+                  <div className="mt-2">
+                    <Select value={value} onChange={(e) => set(e.target.value)} aria-label={f.label}>
                       <option value="">Choose…</option>
-                      {(f.options || []).map((o) => (
+                      {opts.map((o) => (
                         <option key={o} value={o}>
                           {o}
                         </option>
                       ))}
                     </Select>
-                  );
-                }
+                  </div>
+                ) : (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {opts.map((o, i) => {
+                      const on = value === o;
+                      return (
+                        <button
+                          key={o}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => set(o)}
+                          className={`inline-flex items-center gap-2 rounded-full py-1.5 text-sm font-semibold transition-colors ${
+                            isTied ? "pl-1.5 pr-4" : "px-4"
+                          } ${on ? "bg-ink text-cream" : "bg-cream-200 text-ink hover:bg-tint-gold"}`}
+                        >
+                          {isTied ? (
+                            <img src={galleryImages[i]} alt="" className="h-8 w-8 rounded-full object-cover" loading="lazy" />
+                          ) : null}
+                          {o}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </fieldset>
+            );
+          })}
+          {!personal && customError ? <p className="mt-3 text-sm text-red-600" role="alert">{customError}</p> : null}
+
+          {personal && (
+            <div id="customize" className="mt-5 space-y-3 rounded-2xl border border-line p-4">
+              <p className="text-sm font-medium text-ink">Make it yours</p>
+              {fields.filter((f) => f.type !== "choice").map((f) => {
+                const label = `${f.label}${f.required ? " *" : " (optional)"}`;
+                const value = custom[f.label] || "";
+                const set = (v: string) => setCustom((c) => ({ ...c, [f.label]: v }));
                 if (f.type === "long") {
                   return (
                     <Textarea

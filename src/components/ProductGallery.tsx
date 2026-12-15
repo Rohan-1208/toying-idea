@@ -6,12 +6,15 @@ export function ProductGallery({
   alt,
   rounded = "rounded-3xl",
   focus,
+  onSelect,
 }: {
   images: string[];
   alt: string;
   rounded?: string;
   /** Jump to this image when it changes (e.g. the photo of the piece just picked). */
   focus?: string;
+  /** Called when the shopper moves to another photo (thumbnail or arrows), with its index. */
+  onSelect?: (index: number) => void;
 }) {
   const gallery = normalizeImageList(images, 1200);
   const thumbs = normalizeImageList(images, 240);
@@ -28,7 +31,11 @@ export function ProductGallery({
   const main = gallery[active] || gallery[0];
   const mainSrcSet = buildImageSrcSet(mainRaw, 1200);
 
-  const step = (dir: number) => setActive((i) => (i + dir + gallery.length) % gallery.length);
+  const show = (i: number) => {
+    setActive(i);
+    onSelect?.(i);
+  };
+  const step = (dir: number) => show((active + dir + gallery.length) % gallery.length);
 
   return (
     // Desktop: thumbnails run down the side and the photo is capped to the screen height, so it all fits in view.
@@ -76,7 +83,7 @@ export function ProductGallery({
             <button
               key={img + i}
               type="button"
-              onClick={() => setActive(i)}
+              onClick={() => show(i)}
               className={`aspect-square w-16 shrink-0 overflow-hidden rounded-[12px] bg-elevated ring-2 ring-inset transition-all md:w-full ${
                 active === i ? "ring-clay" : "ring-transparent opacity-80 hover:opacity-100"
               }`}
