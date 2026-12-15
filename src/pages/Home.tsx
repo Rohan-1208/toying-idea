@@ -44,7 +44,6 @@ const FAQ = [
   },
 ];
 
-// The first drop is a tall poster; the rest stack beside it.
 const DROPS = [
   { src: "/campaigns/couple-keyrings.jpg", cat: "keychains-charms", product: "couple-keyring-collection", title: "Couple keyrings", alt: "Matching keyring pairs: yin-yang cats, bunnies, brick heart, pixel heart and heart with key." },
   { src: "/campaigns/f1-2026-products.jpg", cat: "f1-motorsport", product: "f1-collection", title: "The 2026 F1 drop", alt: "F1 logo stand, 2026 track map board, F1 keyrings and coasters." },
@@ -293,8 +292,8 @@ export default function Home() {
       {/* Current drops: the campaign artwork, as real banners. */}
       <section className="mx-auto max-w-7xl px-4 sm:px-5 md:px-8">
         <SectionHead title="On the shelf right now" sub="Our current drops." />
-        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
-          {DROPS.map((d, i) => {
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+          {DROPS.map((d) => {
             const cat = getCategory(d.cat);
             // A drop can point at one product (its pieces and prices) or at a whole collection.
             const item = d.product ? products.find((p) => p.slug === d.product) : undefined;
@@ -311,12 +310,8 @@ export default function Home() {
                 : "";
             const href = d.product ? `/product/${d.product}` : cat?.href || "/shop";
             return (
-              <Link
-                key={d.src}
-                to={href}
-                className={`group flex flex-col overflow-hidden rounded-[22px] bg-cream-200 ${i === 0 ? "sm:row-span-2" : ""}`}
-              >
-                <div className={`relative overflow-hidden ${i === 0 ? "aspect-[3/4] sm:aspect-auto sm:min-h-0 sm:flex-1" : "aspect-[5/4] sm:aspect-[16/10]"}`}>
+              <Link key={d.src} to={href} className="group block overflow-hidden rounded-[22px] bg-cream-200">
+                <div className="relative aspect-[5/4] overflow-hidden">
                   <img
                     src={d.src}
                     alt={d.alt}
