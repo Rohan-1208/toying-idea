@@ -38,10 +38,10 @@ export default {
         },
       },
       fontFamily: {
-        // One rounded display voice for every heading and price; DM Sans for reading.
-        display: ['"Fredoka"', "system-ui", "sans-serif"],
-        card: ['"Fredoka"', "system-ui", "sans-serif"],
-        sans: ['"DM Sans"', "system-ui", "sans-serif"],
+        // Bricolage Grotesque: the brand voice for headings, prices and the wordmark. Onest for reading.
+        display: ['"Bricolage Grotesque"', "system-ui", "sans-serif"],
+        card: ['"Bricolage Grotesque"', "system-ui", "sans-serif"],
+        sans: ['"Onest"', "system-ui", "sans-serif"],
       },
       letterSpacing: {
         tightish: "-0.02em",

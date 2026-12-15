@@ -131,7 +131,7 @@ export default function Shop() {
 
       <div className="mx-auto max-w-7xl px-4 sm:px-5 md:px-8">
         {/* Filters */}
-        <div className="sticky top-16 z-30 -mx-4 mb-6 mt-2 bg-cream/95 px-4 py-3 backdrop-blur-md sm:top-[4.5rem] sm:-mx-5 sm:px-5 md:mx-0 md:mt-4 md:rounded-[22px] md:px-4">
+        <div className="mb-6 mt-2 md:mt-4">
           <div className="flex items-center gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0">
             {SHOP_FILTERS.map((c) =>
               c.id ? (

@@ -35,12 +35,12 @@ const BARE_OPTION_KEYS = new Set(["variantLabel", "finish", "color"]);
 
 /** Fields the customer fills in on the product page. Every product gets at least a notes box. */
 export function customizationFields(product: ProductLike): CustomizationField[] {
-  const own = (product.customizations || []).filter((f) => f?.label && TYPES.includes(f.type));
-  const fields: CustomizationField[] = own.length
-    ? own
-    : product.colors?.length
-      ? []
-      : [{ label: "Colour preference", type: "text" }];
+  // An optional free-text colour box invites everyone to customise; colours are shown on the page instead.
+  const own = (product.customizations || []).filter(
+    (f) => f?.label && TYPES.includes(f.type) && !(!f.required && f.type === "text" && /^colou?r preference$/i.test(f.label))
+  );
+  // Only products built to be personalised ask for input; everything else just gets an optional note.
+  const fields: CustomizationField[] = own;
   return fields.some((f) => f.label === NOTES_LABEL) ? fields : [...fields, { label: NOTES_LABEL, type: "long" }];
 }
 
@@ -49,7 +49,10 @@ export function productSpecs(product: ProductLike): ProductSpec[] {
   const own = (product.specs || []).filter((s) => s?.label && s?.value);
   const has = (label: string) => own.some((s) => s.label.toLowerCase() === label.toLowerCase());
   const base: ProductSpec[] = [];
-  if (!has("Material")) base.push({ label: "Material", value: product.material || "PLA" });
+  if (!has("Material")) {
+    const m = product.material || "PLA";
+    base.push({ label: "Material", value: /^pla\+?$/i.test(m) ? "PLA" : m });
+  }
   const rest: ProductSpec[] = [];
   if (!has("Made")) rest.push({ label: "Made", value: "3D printed to order in India" });
   if (!has("Care")) rest.push({ label: "Care", value: "Wipe with a dry cloth; keep away from heat and direct sun" });

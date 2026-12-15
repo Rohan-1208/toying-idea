@@ -10,8 +10,9 @@ Built from the logo: outlined toy bricks in orange, yellow and teal. Light, roun
 - Light is the default. Dark mode only applies once a visitor picks it (stored as `ti-theme-choice`).
 
 ## Type
-- Display: Fredoka 500–700 for every heading, price and product name. Tracking −0.02em on large sizes.
-- Body: DM Sans. No serif, no italics, no all-caps labels above headings.
+- Display: Bricolage Grotesque (variable, opsz 12–96, 500–800) for every heading, price, product name and the wordmark. Warm but grown-up; tracking −0.02em on large sizes.
+- Body: Onest 400–600. No serif, no italics, no all-caps labels above headings, no badges above product titles.
+- Colours on a product: "material samples" (PrintedIn on the product page): 48px tiles, 14px radius, faint 3px layer lines and a sheen (stronger on silk), shopper-friendly name under each (src/lib/filament.ts maps filament stock names to display names). Read-only; never a picker.
 - Prices use `tabular-nums`.
 
 ## Shape

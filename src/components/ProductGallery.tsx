@@ -34,6 +34,8 @@ export function ProductGallery({
     // Desktop: thumbnails run down the side and the photo is capped to the screen height, so it all fits in view.
     <div className="flex flex-col gap-3 md:flex-row-reverse md:items-start">
       <div className={`relative aspect-square w-full overflow-hidden bg-elevated md:w-[min(calc(100svh-11rem),calc(min(100vw,80rem)/2-10rem))] ${rounded}`}>
+        {/* Tall or wide photos are shown whole; a blurred copy fills the space around them. */}
+        <img src={main} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl" />
         <img
           key={main}
           src={main}
@@ -44,7 +46,7 @@ export function ProductGallery({
           decoding="async"
           fetchPriority="high"
           sizes="(max-width: 768px) 100vw, 50vw"
-          className="h-full w-full animate-fade-in object-cover"
+          className="relative h-full w-full animate-fade-in object-contain"
         />
         {gallery.length > 1 ? (
           <div className="absolute bottom-3 right-3 flex gap-1.5">
